@@ -6,29 +6,61 @@ import java.util.Random;
 
 public class NPC extends Entity {
 
+    private static final Random RANDOM = new Random();
+
     protected List<String> dialogs;
     protected Quest quest;
 
-    public NPC(int tileX, int tileY, String framesPath, 
-        List<String> dialog, Quest newQuest
-    ) {
+    public NPC(int tileX, int tileY, String framesPath,
+            List<String> dialog, Quest newQuest) {
         super(tileX, tileY, framesPath);
         this.dialogs = dialog;
         this.quest = newQuest;
     }
 
-    public String getDialog() {
-        if(quest.status.equals("not-taken")) return quest.startDialog;
-        else if(quest.status.equals("just-finished")) return quest.finishDialog;
-        else return dialogs.get(new Random().nextInt(dialogs.size()));
+    public String talk(World world) {
+        if (quest == null)
+            return randomLine();
+        switch (quest.status) {
+            case "not-taken" -> {
+                quest.status = "taken";
+                return quest.startDialog;
+            }
+            case "just-finished" -> {
+                quest.status = "done";
+                // world.cleanLevel(world.levelAt(tileX, tileY));
+                return quest.finishDialog;
+            }
+            default -> {
+                return randomLine();
+            }
+        }
     }
 
-    public String getQuest() {
-        return quest.status;
+    private String randomLine() {
+        return dialogs.get(RANDOM.nextInt(dialogs.size()));
+    }
+
+    public Quest getQuest() {
+        return quest;
+    }
+
+    public static List<String> linesFor(int level) {
+        return switch (level) {
+            case 1 -> List.of(
+                    "People used to have picnics here.",
+                    "Don't leave your trash behind, okay?");
+            case 2 -> List.of(
+                    "I used to fish in this river.",
+                    "Watch your step, that water burns.");
+            default -> List.of(
+                    "Cough... the air here stings.",
+                    "The heart of the forest is just past the smog.");
+        };
     }
 
     @Override
     public void draw(Graphics2D g) {
-
+        drawSprite(g);
     }
 }

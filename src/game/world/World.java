@@ -1,28 +1,20 @@
 package game.world;
 
-import java.awt.Color;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-
-import javax.swing.colorchooser.ColorChooserComponentFactory;
 
 public class World {
 
     private static final String MAP_PATH = "/assets/maps/map.txt";
     private static final String LEVELS_PATH = "/assets/maps/levels.txt";
+    private static final String NPC_SPRITE = "/assets/sprites/npc.png";
 
     private final TileMap map;
     public final List<NPC> npcs = new ArrayList<>();
     public final List<Enemy> enemies = new ArrayList<>();
 
     private int startX, startY;
-
-    private static int currentLevel = 0;
 
     public World() {
         map = new TileMap(MAP_PATH, LEVELS_PATH);
@@ -31,13 +23,33 @@ public class World {
             for (int x = 0; x < map.getWidth(); x++) {
                 switch (map.takeSpawn(x, y)) {
                     case 'S' -> { startX = x; startY = y; }
-                    case 'N' -> { }
+                    case 'N' -> npcs.add(createNpc(x,y));
                     case 'E' -> { }
                     case 'B' -> { }
                 }
             }
         }
         map.buildImages();
+    }
+
+    private NPC createNpc(int x, int y) {
+        int level = map.levelAt(x, y);
+        return new NPC(x,y, NPC_SPRITE, NPC.linesFor(level), Quest.forLevel(level));
+    }
+
+    public String interact(Entity who) {
+        int x = who.facingX(), y = who.facingY();
+
+        NPC npc = npcAt(x, y);
+        if(npc != null) {
+            npc.faceTowards(who);
+            return npc.talk(this);
+        }
+
+        int gate = map.gateAt(x, y);
+        if(gate != 0 && !map.isCleaned(gate)) return "Help Bob clean the pollution in the area first!";
+
+        return null;
     }
 
     public int tileAt(int x, int y) {

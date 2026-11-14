@@ -33,7 +33,7 @@ public abstract class Entity {
     protected Entity(int tileX, int tileY, String spritePath) {
         this.tileX = tileX;
         this.tileY = tileY;
-        this.sprites = new SpriteSheet(spritePath, TILE, 4, 3); //  4 directions and 3 frames per dir
+        this.sprites = new SpriteSheet(spritePath, 4, 3); //  4 directions and 3 frames per dir
     }
 
     //  calculating movement
@@ -68,7 +68,12 @@ public abstract class Entity {
         else if(dx < 0) facing = LEFT;
     }
 
+    public void faceTowards(Entity other) {
+        setFacing(other.tileX - tileX, other.tileY - tileY);
+    }
 
+    public int facingX() { return tileX + DX[facing]; }
+    public int facingY() { return tileY + DY[facing]; }
     public int getTileX() { return tileX; }
     public int getTileY() { return tileY; }
     public boolean isMoving() { return moving; }
@@ -81,6 +86,12 @@ public abstract class Entity {
         if(!moving) return sprites.get(facing, 0);
         if(moveTicks < stepFrames / 2) return sprites.get(facing, 0);
         return sprites.get(facing, footToggle ? 1 : 2);
+    }
+
+    //  a sprite taller than a tile stands on its tile, the extra height goes upward
+    protected void drawSprite(Graphics2D g) {
+        BufferedImage frame = currentFrame();
+        g.drawImage(frame, pixelX(), pixelY() + TILE - frame.getHeight(), null);
     }
 
     public abstract void draw(Graphics2D g);

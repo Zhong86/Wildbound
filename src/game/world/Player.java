@@ -7,17 +7,13 @@ import java.awt.event.KeyEvent;
 
 public class Player extends Entity {
 
-    private static final String FRAMES_PATH = "/assets/sprites/player.png";
+    private static final String FRAMES_PATH = "/assets/sprites/character.png";
     
-    private NPC talkingTo = null;
     private boolean triggerBattle = false;
 
     public Player(int tileX, int tileY) {
         super(tileX, tileY, FRAMES_PATH);
     }
-
-    public NPC getTalkingTo() { return talkingTo; }
-    public void endTalk() { talkingTo = null; }
 
     public void update(World world, Input input) {
         boolean wasMoving = moving;
@@ -40,24 +36,11 @@ public class Player extends Entity {
 
             if (dx != 0 || dy != 0) tryStep(dx, dy, world);
 
-            // check NPC
-            if(input.wasPressed(KeyEvent.VK_E)) {
-                int faceX = tileX+DX[facing], faceY = tileY+DY[facing];
-
-                // NPC logic nnti
-                NPC npc = world.npcAt(faceX, faceY);
-                if(npc != null) talkingTo = npc;
-
-                // gate logic
-                if(world.tileAt(faceX, faceY) == 2) {
-                    
-                }
-            }
         }
     }
 
     @Override
     public void draw(Graphics2D g) {
-        g.drawImage(currentFrame(), pixelX(), pixelY(), null);
+        drawSprite(g);
     }
 }
