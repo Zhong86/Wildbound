@@ -11,7 +11,8 @@ public class World {
     private static final String NPC_SPRITE = "/assets/sprites/npc.png";
 
     private final TileMap map;
-    public final List<NPC> npcs = new ArrayList<>();
+    public static NPC npc;
+    private final int[][] npcSpots = new int[5][];
     public final List<Enemy> enemies = new ArrayList<>();
 
     private int startX, startY;
@@ -19,59 +20,87 @@ public class World {
     public World() {
         map = new TileMap(MAP_PATH, LEVELS_PATH);
 
-         for (int y = 0; y < map.getHeight(); y++) {
+        for (int y = 0; y < map.getHeight(); y++) {
             for (int x = 0; x < map.getWidth(); x++) {
                 switch (map.takeSpawn(x, y)) {
-                    case 'S' -> { startX = x; startY = y; }
-                    case 'N' -> npcs.add(createNpc(x,y));
-                    case 'E' -> { }
-                    case 'B' -> { }
+                    case 'S' -> {
+                        startX = x;
+                        startY = y;
+                    }
+                    case 'N' -> npcSpots[map.levelAt(x, y)] = new int[] {x,y};
+                    case 'E' -> {
+                    }
+                    case 'B' -> {
+                    }
                 }
             }
         }
         map.buildImages();
+        npc = createNpc(1);
     }
 
-    private NPC createNpc(int x, int y) {
-        int level = map.levelAt(x, y);
-        return new NPC(x,y, NPC_SPRITE, NPC.linesFor(level), Quest.forLevel(level));
+    private NPC createNpc(int level) {
+        int[] spot = npcSpots[level];
+        return new NPC(spot[0], spot[1], NPC_SPRITE, NPC.linesFor(level), Quest.forLevel(level));
+    }
+
+    private void moveNpcToNextLevel() {
+        int next = map.levelAt(npc.getTileX(), npc.getTileY());
+        if(next < npcSpots.length && npcSpots[next] != null) {
+            npc.moveToNext(npcSpots[next][0], npcSpots[next][1], next);
+        }
     }
 
     public String interact(Entity who) {
         int x = who.facingX(), y = who.facingY();
 
         NPC npc = npcAt(x, y);
-        if(npc != null) {
+        if (npcAt(x,y) != null) {
             npc.faceTowards(who);
-            return npc.talk(this);
+            String text =  npc.talk(this);
+            if(npc.questDone()) moveNpcToNextLevel();
+            return text;
         }
 
         int gate = map.gateAt(x, y);
-        if(gate != 0 && !map.isCleaned(gate)) return "Help Bob clean the pollution in the area first!";
+        if (gate != 0 && !map.isCleaned(gate))
+            return "Help Bob clean the pollution in the area first!";
 
         return null;
     }
 
     public int tileAt(int x, int y) {
-        if(npcAt(x, y) != null) return TileMap.BLOCKED;
+        if (npcAt(x, y) != null)
+            return TileMap.BLOCKED;
         return map.tileAt(x, y);
     }
 
     public NPC npcAt(int x, int y) {
-        for(NPC npc: npcs) {
-            if(npc.getTileX() == x && npc.getTileY() == y) return npc;
-        }
+        if (npc != null && npc.getTileX() == x && npc.getTileY() == y)
+            return npc;
         return null;
     }
 
-    public int getStartX() { return startX; }
-    public int getStartY() { return startY; }
-    public int getPixelWidth() { return map.getPixelWidth(); }
-    public int getPixelHeight() { return map.getPixelHeight(); }
+    public int getStartX() {
+        return startX;
+    }
+
+    public int getStartY() {
+        return startY;
+    }
+
+    public int getPixelWidth() {
+        return map.getPixelWidth();
+    }
+
+    public int getPixelHeight() {
+        return map.getPixelHeight();
+    }
 
     public void draw(Graphics2D g) {
         map.draw(g);
-        for (NPC npc : npcs) npc.draw(g);
-        for (Enemy enemy: enemies) enemy.draw(g);
+        npc.draw(g);
+        for (Enemy enemy : enemies)
+            enemy.draw(g);
     }
 }

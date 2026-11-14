@@ -37,6 +37,20 @@ public class NPC extends Entity {
         }
     }
 
+    public void moveToNext(int x, int y, int level) {
+        tileX = x;
+        tileY = y; 
+        pixelOffsetX=0;
+        pixelOffsetY=0;
+        moving = false; 
+        dialogs = linesFor(level);
+        quest = Quest.forLevel(level);
+    }
+
+    public boolean questDone() {
+        return quest != null && quest.status.equals("done");
+    }
+
     private String randomLine() {
         return dialogs.get(RANDOM.nextInt(dialogs.size()));
     }
