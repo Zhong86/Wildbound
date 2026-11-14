@@ -33,8 +33,7 @@ public class OverworldScene implements Scene {
 
         if(!player.isMoving() && input.wasPressed(KeyEvent.VK_E)) {
             String text = world.interact(player);
-            if(text != null) System.out.println(text);
-            //if(text != null) dialog.open(text);
+            if(text != null) dialog.open(text);
         }
 
         camera.follow(player.pixelX(), player.pixelY(), world);
