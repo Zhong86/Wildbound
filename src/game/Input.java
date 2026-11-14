@@ -32,4 +32,9 @@ public class Input extends KeyAdapter {
     public void endFrame() {
         pressed.clear();
     }
+
+    public void releaseAll() {
+        held.clear();
+        pressed.clear();
+    }
 }

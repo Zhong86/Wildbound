@@ -1,5 +1,8 @@
 package game;
 
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 
@@ -16,6 +19,11 @@ public class App {
             frame.pack();   // size window to fit panel
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.setLocationRelativeTo(null);  // center window 
+            frame.addWindowFocusListener(new WindowAdapter() {
+                @Override public void windowGainedFocus(WindowEvent e) {
+                    panel.requestFocusInWindow();
+                }
+            });
             frame.setVisible(true); // EDT starts running
             
             panel.requestFocusInWindow(); //    active window

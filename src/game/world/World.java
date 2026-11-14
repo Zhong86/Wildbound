@@ -27,7 +27,7 @@ public class World {
                         startX = x;
                         startY = y;
                     }
-                    case 'N' -> npcSpots[map.levelAt(x, y)] = new int[] {x,y};
+                    case 'N' -> npcSpots[map.levelAt(x, y)] = new int[] { x, y };
                     case 'E' -> {
                     }
                     case 'B' -> {
@@ -45,8 +45,8 @@ public class World {
     }
 
     private void moveNpcToNextLevel() {
-        int next = map.levelAt(npc.getTileX(), npc.getTileY());
-        if(next < npcSpots.length && npcSpots[next] != null) {
+        int next = map.levelAt(npc.getTileX(), npc.getTileY()) + 1;
+        if (next < npcSpots.length && npcSpots[next] != null) {
             npc.moveToNext(npcSpots[next][0], npcSpots[next][1], next);
         }
     }
@@ -55,10 +55,11 @@ public class World {
         int x = who.facingX(), y = who.facingY();
 
         NPC npc = npcAt(x, y);
-        if (npcAt(x,y) != null) {
+        if (npcAt(x, y) != null) {
             npc.faceTowards(who);
-            String text =  npc.talk(this);
-            if(npc.questDone()) moveNpcToNextLevel();
+            String text = npc.talk(this);
+            if (npc.questDone())
+                moveNpcToNextLevel();
             return text;
         }
 
@@ -66,6 +67,15 @@ public class World {
         if (gate != 0 && !map.isCleaned(gate))
             return "Help Bob clean the pollution in the area first!";
 
+        return null;
+    }
+
+    public Quest getActiveQuest() {
+        if (npc == null || npc.getQuest() == null)
+            return null;
+        String status = npc.getQuest().status;
+        if (status.equals("taken") || status.equals("just-finished"))
+            return npc.getQuest();
         return null;
     }
 

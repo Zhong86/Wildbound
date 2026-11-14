@@ -8,6 +8,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Toolkit;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 
 import javax.swing.JPanel;
 import javax.swing.Timer;
@@ -32,6 +34,10 @@ public class GamePanel extends JPanel {
 
         input = new Input();
         addKeyListener(input); // handle keyboard input with our custom Input
+        setFocusTraversalKeysEnabled(false);
+        addFocusListener(new FocusAdapter() {
+            @Override public void focusLost(FocusEvent e) { input.releaseAll(); }
+        });
         scene = new OverworldScene(this); 
         
         // makes the game update and repaint every Frame

@@ -8,6 +8,7 @@ import game.GamePanel;
 import game.Input;
 import game.Scene;
 import game.ui.Dialog;
+import game.ui.Menu;
 
 public class OverworldScene implements Scene {
 
@@ -17,6 +18,8 @@ public class OverworldScene implements Scene {
     private final Player player = new Player(world.getStartX(), world.getStartY());
     private final Camera camera = new Camera();
     private final Dialog dialog = new Dialog();
+
+    private final Menu menu = new Menu(player.getInventory(), world, dialog);
 
     public OverworldScene(GamePanel game) {
         this.game = game;
@@ -29,12 +32,18 @@ public class OverworldScene implements Scene {
             return;
         }
 
+        if(menu.isOpen()) {
+            menu.update(input);
+            return;
+        }
+
         player.update(world, input);
 
         if(!player.isMoving() && input.wasPressed(KeyEvent.VK_E)) {
             String text = world.interact(player);
             if(text != null) dialog.open(text);
         }
+        if(!player.isMoving() && input.wasPressed(KeyEvent.VK_ESCAPE)) menu.open();
 
         camera.follow(player.pixelX(), player.pixelY(), world);
     }
@@ -47,6 +56,7 @@ public class OverworldScene implements Scene {
         player.draw(worldG); 
         worldG.dispose();
 
+        menu.draw(g);
         dialog.draw(g);
     }
 }
