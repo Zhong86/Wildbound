@@ -14,6 +14,7 @@ public class World {
     public static NPC npc;
     private final int[][] npcSpots = new int[5][];
     public final List<Enemy> enemies = new ArrayList<>();
+    public final Inventory inventory = new Inventory();
 
     private int startX, startY;
 
@@ -58,8 +59,11 @@ public class World {
         if (npcAt(x, y) != null) {
             npc.faceTowards(who);
             String text = npc.talk(this);
-            if (npc.questDone())
+            if (npc.questDone()) {
+                String r = npc.getReward();
+                inventory.add(r.substring(0,r.indexOf("_")), Integer.parseInt(r.substring(r.indexOf("_"+1))));
                 moveNpcToNextLevel();
+            }
             return text;
         }
 

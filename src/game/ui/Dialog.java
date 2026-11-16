@@ -53,7 +53,8 @@ public class Dialog {
             return;
 
         boolean next = in.wasPressed(KeyEvent.VK_E)
-                || in.wasPressed(KeyEvent.VK_SPACE);
+                || in.wasPressed(KeyEvent.VK_SPACE)
+                || in.wasPressed(KeyEvent.VK_ENTER);
         if (!next)
             return;
 

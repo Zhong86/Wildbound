@@ -5,7 +5,6 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
-import java.util.Map;
 
 import game.GamePanel;
 import game.Input;
@@ -35,7 +34,6 @@ public class Menu {
     private static final int SUB_W = MAIN_X - MARGIN * 2;
     private static final int SUB_H = GamePanel.HEIGHT - MARGIN * 2;
 
-    private final Inventory inventory;
     private final World world; 
     private final Dialog dialog;
 
@@ -43,8 +41,7 @@ public class Menu {
     private int cursor; 
     private int quitCursor;
 
-    public Menu(Inventory inventory, World world, Dialog dialog) {
-        this.inventory = inventory;
+    public Menu(World world, Dialog dialog) {
         this.world = world;
         this.dialog = dialog;
     }
@@ -85,7 +82,10 @@ public class Menu {
     private void choose() {
         switch (cursor) {
             case 0 -> screen = Screen.PARTY;
-            case 1 -> screen = Screen.ITEMS;
+            case 1 -> {
+                Inventory inventory = world.inventory;
+                dialog.open(inventory.isEmpty() ? "You don't have anything on you right now." : inventory.summary());
+            }
             case 2 -> {
                 Quest quest = world.getActiveQuest();
                 dialog.open(quest == null ? "You don't have a quest right now. Go talk to Bob!" : quest.summary());
@@ -106,7 +106,6 @@ public class Menu {
         drawMain(d);
         switch (screen) {
             case PARTY -> drawParty(d);
-            case ITEMS -> drawItems(d);
             case QUIT -> drawQuit(d);
             default -> { }
         }
@@ -125,17 +124,6 @@ public class Menu {
     private void drawParty(Graphics2D d) {
         int y = subPanel(d, "Party");
         text(d, "No Wildlings yet.", SUB_X + PADDING, y, FADED);
-    }
-
-    private void drawItems(Graphics2D d) {
-        int y = subPanel(d, "Items");
-        Map<String, Integer> items = inventory.getItems();
-        if (items.isEmpty()) text(d, "No items yet.", SUB_X + PADDING, y, FADED);
-        for (Map.Entry<String, Integer> item : items.entrySet()) {
-            text(d, label(item.getKey()), SUB_X + PADDING, y, INK);
-            rightText(d, "x" + item.getValue(), y, INK);
-            y += LINE_HEIGHT;
-        }
     }
 
     private void drawQuit(Graphics2D d) {

@@ -10,7 +10,7 @@ public class Quest {
     protected Map<String, Integer> tasks;
     protected Map<String, Integer> progress = new HashMap<>();
     protected String status = "not-taken"; // not-taken, taken, just-finished, done
-    protected String reward; // manual parsing nnti
+    protected String reward; // manual parsing nnti, TEXT_2
 
     protected String startDialog;
     protected String finishDialog;

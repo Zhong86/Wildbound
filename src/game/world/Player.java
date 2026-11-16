@@ -11,8 +11,6 @@ public class Player extends Entity {
     
     private boolean triggerBattle = false;
 
-    private final Inventory inventory = new Inventory();
-
     public Player(int tileX, int tileY) {
         super(tileX, tileY, FRAMES_PATH);
     }
@@ -41,7 +39,6 @@ public class Player extends Entity {
         }
     }
 
-    public Inventory getInventory() { return inventory; }
 
     @Override
     public void draw(Graphics2D g) {

@@ -19,7 +19,7 @@ public class OverworldScene implements Scene {
     private final Camera camera = new Camera();
     private final Dialog dialog = new Dialog();
 
-    private final Menu menu = new Menu(player.getInventory(), world, dialog);
+    private final Menu menu = new Menu(world, dialog);
 
     public OverworldScene(GamePanel game) {
         this.game = game;
