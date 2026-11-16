@@ -54,6 +54,8 @@ public class Menu {
     public boolean isOpen() { return screen != Screen.CLOSED; }
 
     public void update(Input in) {
+        if(!isOpen()) return;
+
         boolean up = in.wasPressed(KeyEvent.VK_W) || in.wasPressed(KeyEvent.VK_UP);
         boolean down = in.wasPressed(KeyEvent.VK_S) || in.wasPressed(KeyEvent.VK_DOWN);
         boolean confirm = in.wasPressed(KeyEvent.VK_E) || in.wasPressed(KeyEvent.VK_ENTER) || in.wasPressed(KeyEvent.VK_SPACE);
