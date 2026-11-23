@@ -1,6 +1,5 @@
 package game.battle;
 
-
 import java.util.function.Consumer;
 
 import javax.swing.*;
@@ -10,9 +9,11 @@ public class BattleSystem {
     private final Wildling[] party;
     private final PollutionMonster enemy;
     private final BattlePanel panel;
+
     private final Consumer<Boolean> onEnd;
 
     private int activeIndex = 0;
+    private final boolean[] fought;
 
     private boolean over = false;
     private boolean enemyTurn = false;
@@ -27,6 +28,11 @@ public class BattleSystem {
             activeIndex++;
         }
 
+        fought = new boolean[party.length];
+        fought[activeIndex] = true;
+
+        enemy.scaleHP(Pollution.multiplier());
+
         refresh();
 
         panel.startNewAction("A wild " + enemy.getName() + " appeared!");
@@ -38,54 +44,66 @@ public class BattleSystem {
     }
 
     public void useAbility(int index) {
-        if (over || enemyTurn) {
+        if (over || enemyTurn || index < 0 || index >= party[activeIndex].getAbilities().length) {
             return;
         }
 
         Wildling active = party[activeIndex];
         Ability ability = active.getAbilities()[index];
 
-        panel.startNewAction(active.getName() + " used " + ability.getName() + "!");
+        enemyTurn = true;
+        panel.setBattleButtonsEnabled(false);
 
-        double multiplier = ElementSystem.getMultiplier(
-            ability.getElement(),
-            enemy.getElement()
-        );
-
-        double penalty = 1.0 - Pollution.get() / 400.0;
-
-        int damage = Math.max(
-            1,
-            (int) Math.round(ability.getPower() * multiplier * penalty)
-        );
-
-        enemy.takeDamage(damage);
-
-        panel.addMessage("It dealt " + damage + " damage!");
-
-        if (multiplier >= 2) {
-            panel.addMessage("It's super effective!");
-        } else if (multiplier < 1) {
-            panel.addMessage("It's not very effective...");
+        // The faster side moves first. Ties go to the player.
+        if (enemy.getSpeed() > active.getSpeed()) {
+            enemyAttack(() -> playerAttack(ability, this::endRound));
+        } else {
+            playerAttack(ability, () -> enemyAttack(this::endRound));
         }
-
-        if (ability.getElement() == Element.FIRE
-                && enemy.getElement() == Element.TRASH) {
-
-            Pollution.change(10);
-            panel.addMessage("The fire increased pollution!");
-        }
-
-        refresh();
-
-        if (enemy.isDefeated()) {
-            finish(true);
-            return;
-        }
-
-        enemyAttack();
     }
 
+    private void playerAttack(Ability ability, Runnable next) {
+        Wildling active = party[activeIndex];
+        panel.startNewAction(active.getName() + " used " + ability.getName() + "!");
+
+        // Play the ability animation first, then resolve its damage.
+        panel.playAbilityAnimation(ability.getElement(), false, () -> {
+            if (over) return;
+
+            double multiplier = ElementSystem.getMultiplier(
+                ability.getElement(),
+                enemy.getElement()
+            );
+
+            int damage = Math.max(
+                1,
+                (int) Math.round(ability.getPower() * active.getAttack() / 10.0 * multiplier)
+            );
+
+            enemy.takeDamage(damage);
+            panel.addMessage("It dealt " + damage + " damage!");
+
+            if (multiplier >= 2) {
+                panel.addMessage("It's super effective!");
+            } else if (multiplier < 1) {
+                panel.addMessage("It's not very effective...");
+            }
+
+            if (ability.getElement() == Element.FIRE && enemy.getElement() == Element.TRASH) {
+                changePollution(5);
+                panel.addMessage("The fire increased pollution!");
+            }
+
+            refresh();
+
+            if (enemy.isDefeated()) {
+                finish(true);
+                return;
+            }
+
+            next.run();
+        });
+    }
 
     public void showSwitchMenu() {
         if (over || enemyTurn) {
@@ -110,6 +128,7 @@ public class BattleSystem {
             return;
         }
 
+        // Check whether this is a forced switch
         boolean forced = enemyTurn && party[activeIndex].isFainted();
 
         if (enemyTurn && !forced) {
@@ -125,6 +144,7 @@ public class BattleSystem {
         }
 
         activeIndex = next;
+        fought[next] = true;
 
         panel.addMessage("Go, " + party[next].getName() + "!");
 
@@ -138,7 +158,8 @@ public class BattleSystem {
                 "What will " + party[next].getName() + " do?"
             );
         } else {
-            enemyAttack();
+            enemyTurn = true;
+            enemyAttack(this::endRound);
         }
     }
 
@@ -156,87 +177,93 @@ public class BattleSystem {
 
 
 
-    private void enemyAttack() {
-        enemyTurn = true;
+    private void enemyAttack(Runnable next) {
         panel.setBattleButtonsEnabled(false);
 
-        Timer timer = new Timer(800, e -> {
-
-            if (over) {
-                return;
-            }
+        Timer timer = new Timer(500, e -> {
+            if (over) return;
 
             Ability ability = enemy.chooseAbility();
             Wildling active = party[activeIndex];
+            panel.startNewAction(enemy.getName() + " used " + ability.getName() + "!");
 
-            panel.startNewAction(
-                enemy.getName() + " used " + ability.getName() + "!"
-            );
+            // Enemy ability animation plays over the player's Wildling.
+            panel.playAbilityAnimation(ability.getElement(), true, () -> {
+                if (over) return;
 
-            int damage = Math.max(
-                1,
-                (int) Math.round(
-                    ability.getPower() * (1 + Pollution.get() / 250.0)
-                )
-            );
-
-            active.takeDamage(damage);
-
-            panel.addMessage(
-                active.getName() + " took " + damage + " damage!"
-            );
-
-            if (ability.isPollutionAttack()) {
-                Pollution.change(10);
-                panel.addMessage("Pollution increased!");
-            }
-
-            if (Pollution.get() >= 80 && !active.isFainted()) {
-                active.takeDamage(5);
-
-                panel.addMessage(
-                    active.getName() + " took 5 pollution damage!"
+                int damage = Math.max(
+                    1,
+                    (int) Math.round(
+                        ability.getPower() * enemy.getAttack() / 10.0 * Pollution.multiplier()
+                    )
                 );
-            }
 
-            refresh();
+                active.takeDamage(damage);
+                panel.addMessage(active.getName() + " took " + damage + " damage!");
 
-            if (active.isFainted()) {
-                panel.addMessage(active.getName() + " fainted!");
+                if (ability.isPollutionAttack()) {
+                    changePollution(10);
+                    panel.addMessage("Pollution increased!");
+                }
 
-                if (allFainted()) {
-                    finish(false);
+                refresh();
+
+                if (active.isFainted()) {
+                    handleFainted(active);
                     return;
                 }
 
-                replaceFainted();
-                return;
-            }
-
-            enemyTurn = false;
-            panel.setBattleButtonsEnabled(true);
-
-            panel.addMessage(
-                "What will " + active.getName() + " do?"
-            );
+                next.run();
+            });
         });
 
         timer.setRepeats(false);
         timer.start();
     }
 
+    private void endRound() {
+        Wildling active = party[activeIndex];
+
+        // pollution damage over time (proposal 2.2.4)
+        double percent = Pollution.get() >= 80 ? 0.05 : Pollution.get() >= 70 ? 0.02 : 0;
+        if (percent > 0) {
+            int damage = Math.max(1, (int) Math.round(active.getMaxHP() * percent));
+            active.takeDamage(damage);
+            panel.addMessage(active.getName() + " took " + damage + " pollution damage!");
+            refresh();
+
+            if (active.isFainted()) {
+                handleFainted(active);
+                return;
+            }
+        }
+
+        enemyTurn = false;
+        panel.setBattleButtonsEnabled(true);
+        panel.addMessage("What will " + party[activeIndex].getName() + " do?");
+    }
+
+
+    private void handleFainted(Wildling wildling) {
+        panel.addMessage(wildling.getName() + " fainted!");
+        if (allFainted()) {
+            finish(false);
+            return;
+        }
+        replaceFainted();
+    }
 
     private void awardXP() {
         int reward = enemy.getExperienceReward();
 
         panel.addMessage(
-            "Each available Wildling gained " + reward + " EXP!"
+            "Wildlings that fought gained " + reward + " EXP!"
         );
 
-        for (Wildling wildling : party) {
-            if (!wildling.isFainted()) {
+        for (int i = 0; i < party.length; i++) {
+            Wildling wildling = party[i];
+            if (fought[i] && !wildling.isFainted()) {
 
-                int oldLevel = wildling.getLevel();
                 int gained = wildling.gainExperience(reward);
 
                 if (gained > 0) {
@@ -257,6 +284,10 @@ public class BattleSystem {
         }
     }
 
+    private void changePollution(int amount) {
+        Pollution.change(amount);
+    }
+
     private boolean allFainted() {
         for (Wildling wildling : party) {
             if (!wildling.isFainted()) {
@@ -270,7 +301,7 @@ public class BattleSystem {
     private void refresh() {
         panel.setBattleData(
             party[activeIndex],
-            enemy, 
+            enemy,
             Pollution.get()
         );
     }
@@ -280,7 +311,7 @@ public class BattleSystem {
         enemyTurn = false;
 
         if (win) {
-            Pollution.change(-25);
+            changePollution(-25);
 
             panel.startNewAction(
                 enemy.getName() + " was defeated!"

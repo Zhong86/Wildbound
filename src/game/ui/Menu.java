@@ -5,6 +5,8 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
+import java.util.ArrayList;
+import java.util.List;
 
 import game.GamePanel;
 import game.Input;
@@ -15,7 +17,7 @@ import game.world.World;
 
 public class Menu {
 
-    private enum Screen { CLOSED, MAIN, PARTY, ITEMS, QUESTS, QUEST_DETAIL, QUIT }
+    private enum Screen { CLOSED, MAIN, PARTY, USE_ITEM, ITEMS, QUESTS, QUEST_DETAIL, QUIT }
 
     private static final String[] OPTIONS = { "Party", "Items", "Quests", "Quit" };
 
@@ -41,6 +43,8 @@ public class Menu {
     private Screen screen = Screen.CLOSED;
     private int cursor; 
     private int quitCursor;
+    private int partyCursor;
+    private int itemCursor;
 
     public Menu(World world, Dialog dialog) {
         this.world = world;
@@ -69,7 +73,28 @@ public class Menu {
                 if (back) screen = Screen.CLOSED;
                 else if (confirm) choose();
             }
-            case PARTY, ITEMS -> {
+            case PARTY -> {
+                int size = world.party.length;
+                if (up) partyCursor = (partyCursor + size - 1) % size;
+                if (down) partyCursor = (partyCursor + 1) % size;
+                if (back) screen = Screen.MAIN;
+                else if (confirm && world.inventory.isEmpty()) dialog.open("You don't have any items.");
+                else if (confirm) {
+                    screen = Screen.USE_ITEM;
+                    itemCursor = 0;
+                }
+            }
+            case USE_ITEM -> {
+                List<String> items = itemNames();
+                if (up) itemCursor = (itemCursor + items.size() - 1) % items.size();
+                if (down) itemCursor = (itemCursor + 1) % items.size();
+                if (back) screen = Screen.PARTY;
+                else if (confirm) {
+                    dialog.open(world.inventory.use(items.get(itemCursor), world.party[partyCursor]));
+                    screen = Screen.PARTY;
+                }
+            }
+            case ITEMS -> {
                 if (back || confirm) screen = Screen.MAIN;
             }
             case QUIT -> {
@@ -84,7 +109,10 @@ public class Menu {
 
     private void choose() {
         switch (cursor) {
-            case 0 -> screen = Screen.PARTY;
+            case 0 -> {
+                screen = Screen.PARTY;
+                partyCursor = 0;
+            }
             case 1 -> {
                 Inventory inventory = world.inventory;
                 dialog.open(inventory.isEmpty() ? "You don't have anything on you right now." : inventory.summary());
@@ -108,7 +136,7 @@ public class Menu {
 
         drawMain(d);
         switch (screen) {
-            case PARTY -> drawParty(d);
+            case PARTY, USE_ITEM -> drawParty(d);
             case QUIT -> drawQuit(d);
             default -> { }
         }
@@ -126,12 +154,39 @@ public class Menu {
 
     private void drawParty(Graphics2D d) {
         int y = subPanel(d, "Party");
-        for (Wildling wildling : world.party) {
+        for (int i = 0; i < world.party.length; i++) {
+            Wildling wildling = world.party[i];
             Color color = wildling.isFainted() ? FADED : INK;
-            text(d, wildling.getName() + " Lv" + wildling.getLevel(), SUB_X + PADDING, y, color);
+            text(d, wildling.getName() + " Lv" + wildling.getLevel(), SUB_X + 16, y, color);
             rightText(d, "HP " + wildling.getCurrentHP() + "/" + wildling.getMaxHP(), y, color);
+            if (i == partyCursor) arrow(d, SUB_X + PADDING, y);
             y += LINE_HEIGHT;
         }
+
+        y += 6;
+        d.setColor(INK);
+        d.drawLine(SUB_X + PADDING, y, SUB_X + SUB_W - PADDING, y);
+        y += 6;
+
+        if (screen != Screen.USE_ITEM) {
+            text(d, "E: use an item", SUB_X + PADDING, y, FADED);
+            return;
+        }
+
+        text(d, "Use which item?", SUB_X + PADDING, y, INK);
+        y += LINE_HEIGHT;
+        List<String> items = itemNames();
+        for (int i = 0; i < items.size(); i++) {
+            String item = items.get(i);
+            text(d, label(item), SUB_X + 16, y, INK);
+            rightText(d, "x" + world.inventory.getItems().get(item), y, INK);
+            if (i == itemCursor) arrow(d, SUB_X + PADDING, y);
+            y += LINE_HEIGHT;
+        }
+    }
+
+    private List<String> itemNames() {
+        return new ArrayList<>(world.inventory.getItems().keySet());
     }
 
     private void drawQuit(Graphics2D d) {

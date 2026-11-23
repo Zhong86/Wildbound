@@ -32,7 +32,7 @@ public class Battle {
 
         Ability[] abilities = battle.getActiveWildling().getAbilities();
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 4 && i < abilities.length; i++) {
             final int index = i;
 
             ui.setAbilityButton(

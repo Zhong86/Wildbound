@@ -29,9 +29,9 @@ public class Roster {
         };
 
         return new Wildling[] {
-            new Wildling("Embercub", Element.FIRE, 5, 120, fire, "/assets/battle/embercub_back.png"),
-            new Wildling("Aquaffin", Element.WATER, 5, 120, water, "/assets/battle/aquaffin_back.png"),
-            new Wildling("Natureling", Element.NATURE, 5, 120, nature, "/assets/battle/nature_back.png")
+            new Wildling("Embercub", Element.FIRE, 5, 120, 12, 11, fire, "/assets/battle/embercub_back.png"),
+            new Wildling("Aquaffin", Element.WATER, 5, 120, 10, 10, water, "/assets/battle/aquaffin_back.png"),
+            new Wildling("Natureling", Element.NATURE, 5, 120, 9, 13, nature, "/assets/battle/nature_back.png")
         };
     }
 
@@ -42,7 +42,7 @@ public class Roster {
             new Ability("Waste Explosion", Element.TOXIC, 30, true),
             new Ability("Plastic Barrage", Element.TRASH, 22, true)
         };
-        return new PollutionMonster("Trash", Element.TRASH, 5, 50, trash, "/assets/battle/trash_front.png", 120);
+        return new PollutionMonster("Trash", Element.TRASH, 5, 50, 9, 6, trash, "/assets/battle/trash_front.png", 120);
     }
 
     public static PollutionMonster toxic() {
@@ -52,7 +52,7 @@ public class Roster {
             new Ability("Venom Strike", Element.TOXIC, 35, true),
             new Ability("Toxic Explosion", Element.TOXIC, 40, true)
         };
-        return new PollutionMonster("Toxic Slime", Element.TOXIC, 5, 50, toxic, "/assets/battle/toxic_front.png", 120);
+        return new PollutionMonster("Toxic Slime", Element.TOXIC, 5, 50, 10, 10, toxic, "/assets/battle/toxic_front.png", 120);
     }
 
     public static PollutionMonster smog() {
@@ -62,7 +62,7 @@ public class Roster {
             new Ability("Pollution Wave", Element.SMOG, 30, true),
             new Ability("Smog Burst", Element.SMOG, 40, true)
         };
-        return new PollutionMonster("Smog Beast", Element.SMOG, 5, 50, smog, "/assets/battle/smog_front.png", 120);
+        return new PollutionMonster("Smog Beast", Element.SMOG, 5, 50, 11, 14, smog, "/assets/battle/smog_front.png", 120);
     }
 
     public static PollutionMonster randomEnemy() {

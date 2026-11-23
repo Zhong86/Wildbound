@@ -8,6 +8,8 @@ public class Wildling {
 
     private int level;
     private int maxHP;
+    private final int attack;
+    private final int speed;
     private int currentHP;
     private int xp;
 
@@ -19,6 +21,8 @@ public class Wildling {
         Element element,
         int level,
         int hp,
+        int attack,
+        int speed,
         Ability[] abilities,
         String spritePath
     ) {
@@ -27,6 +31,8 @@ public class Wildling {
         this.level = level;
         this.maxHP = hp;
         this.currentHP = hp;
+        this.attack = attack;
+        this.speed = speed;
         this.abilities = abilities;
         this.spritePath = spritePath;
     }
@@ -97,6 +103,14 @@ public class Wildling {
 
     public int getCurrentHP() {
         return currentHP;
+    }
+
+    public int getAttack() {
+        return attack;
+    }
+
+    public int getSpeed() {
+        return speed;
     }
 
     public Ability[] getAbilities() {

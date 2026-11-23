@@ -15,6 +15,7 @@ import game.battle.Roster;
 import game.battle.Wildling;
 import game.ui.Dialog;
 import game.ui.Menu;
+import game.ui.PollutionBar;
 
 public class OverworldScene implements Scene {
 
@@ -26,6 +27,7 @@ public class OverworldScene implements Scene {
     private final Dialog dialog = new Dialog();
 
     private final Menu menu = new Menu(world, dialog);
+    private final PollutionBar pollutionBar = new PollutionBar();
 
     private int fadeTimer = 0;
 
@@ -106,6 +108,7 @@ public class OverworldScene implements Scene {
         player.draw(worldG);
         worldG.dispose();
 
+        pollutionBar.draw(g);
         menu.draw(g);
         dialog.draw(g);
         fadeAndMoveNpc(g);

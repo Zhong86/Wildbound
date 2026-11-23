@@ -8,7 +8,9 @@ public class PollutionMonster {
     private final String name;
     private final Element element;
     private final int level;
-    private final int maxHP;
+    private int maxHP;
+    private final int attack;
+    private final int speed;
     private final int expReward;
 
     private int currentHP;
@@ -23,6 +25,8 @@ public class PollutionMonster {
         Element element,
         int level,
         int hp,
+        int attack,
+        int speed,
         Ability[] abilities,
         String spritePath,
         int reward
@@ -32,9 +36,17 @@ public class PollutionMonster {
         this.level = level;
         this.maxHP = hp;
         this.currentHP = hp;
+        this.attack = attack;
+        this.speed = speed;
         this.abilities = abilities;
         this.spritePath = spritePath;
         this.expReward = reward;
+    }
+
+    // pollution makes monsters tougher (proposal 3.1)
+    public void scaleHP(double multiplier) {
+        maxHP = (int) Math.round(maxHP * multiplier);
+        currentHP = maxHP;
     }
 
     public Ability chooseAbility() {
@@ -70,6 +82,14 @@ public class PollutionMonster {
 
     public int getCurrentHP() {
         return currentHP;
+    }
+
+    public int getAttack() {
+        return attack;
+    }
+
+    public int getSpeed() {
+        return speed;
     }
 
     public String getSpritePath() {
