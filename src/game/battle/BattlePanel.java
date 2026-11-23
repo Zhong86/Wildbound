@@ -1,0 +1,634 @@
+package game.battle;
+
+import javax.swing.*;
+import javax.swing.border.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.function.IntConsumer;
+
+public class BattlePanel extends JPanel {
+
+    private JButton[] currentButtons;
+    private int selectedIndex = -1;
+
+    private final Color normalColor = new Color(45, 45, 45);
+    private final Color selectedColor = new Color(55, 120, 75);
+    private final Color selectedBorder = new Color(130, 255, 160);
+
+    private final BattleScene scene = new BattleScene();
+    private final JTextArea dialogue = new JTextArea();
+    private final JPanel actions = new JPanel(new GridLayout(1, 2, 8, 8));
+
+    private final JButton fight = new JButton("FIGHT");
+    private final JButton change = new JButton("SWITCH WILDLING");
+    private final JButton[] moves = new JButton[4];
+
+    public BattlePanel() {
+        setFocusable(true);
+        setupKeyboardNavigation();
+        setLayout(new BorderLayout());
+        setBackground(Color.BLACK);
+
+        dialogue.setEditable(false);
+        dialogue.setLineWrap(true);
+        dialogue.setWrapStyleWord(true);
+        dialogue.setFont(new Font("Monospaced", Font.BOLD, 16));
+        dialogue.setForeground(Color.WHITE);
+        dialogue.setBackground(new Color(35, 53, 91));
+        dialogue.setBorder(
+            new CompoundBorder(
+                new LineBorder(Color.WHITE, 3),
+                new EmptyBorder(12, 12, 12, 12)
+            )
+        );
+
+        JPanel dialogueWrapper = new JPanel(new BorderLayout());
+        dialogueWrapper.setBackground(new Color(20, 30, 55));
+        dialogueWrapper.setBorder(new EmptyBorder(5, 5, 5, 5));
+        dialogueWrapper.add(dialogue, BorderLayout.CENTER);
+
+        style(fight);
+        style(change);
+
+        for (int i = 0; i < moves.length; i++) {
+            moves[i] = new JButton("ABILITY " + (i + 1));
+            style(moves[i]);
+        }
+
+        actions.setBorder(
+            new CompoundBorder(
+                new LineBorder(Color.DARK_GRAY, 3),
+                new EmptyBorder(8, 8, 8, 8)
+            )
+        );
+        actions.setBackground(Color.BLACK);
+
+        JPanel bottom = new JPanel(new GridLayout(1, 2, 6, 0));
+        bottom.setBackground(Color.BLACK);
+        bottom.setPreferredSize(new Dimension(800, 155));
+        bottom.add(dialogueWrapper);
+        bottom.add(actions);
+
+        add(scene, BorderLayout.CENTER);
+        add(bottom, BorderLayout.SOUTH);
+
+        showMainActions();
+    }
+
+    private void style(JButton button) {
+        button.setFont(new Font("Monospaced", Font.BOLD, 15));
+        button.setForeground(Color.WHITE);
+        button.setBackground(normalColor);
+        button.setFocusPainted(false);
+        button.setOpaque(true);
+        button.setContentAreaFilled(true);
+        button.setBorder(BorderFactory.createLineBorder(Color.GRAY, 1));
+    }
+
+    private void updateSelection() {
+        if (currentButtons == null) return;
+
+        for (int i = 0; i < currentButtons.length; i++) {
+            JButton button = currentButtons[i];
+            if (button == null) continue;
+
+            if (i == selectedIndex) {
+                button.setBackground(selectedColor);
+                button.setForeground(Color.WHITE);
+                button.setBorder(
+                    BorderFactory.createLineBorder(selectedBorder, 3)
+                );
+            } else {
+                button.setBackground(normalColor);
+                button.setForeground(Color.WHITE);
+                button.setBorder(
+                    BorderFactory.createLineBorder(Color.GRAY, 1)
+                );
+            }
+        }
+    }
+
+    private void setupKeyboardNavigation() {
+        InputMap inputMap = getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap actionMap = getActionMap();
+
+        inputMap.put(KeyStroke.getKeyStroke("UP"), "moveUp");
+        inputMap.put(KeyStroke.getKeyStroke("DOWN"), "moveDown");
+        inputMap.put(KeyStroke.getKeyStroke("LEFT"), "moveLeft");
+        inputMap.put(KeyStroke.getKeyStroke("RIGHT"), "moveRight");
+        inputMap.put(KeyStroke.getKeyStroke("ENTER"), "confirm");
+        inputMap.put(KeyStroke.getKeyStroke("ESCAPE"), "back");
+
+        actionMap.put("moveUp", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                moveSelection(-2);
+            }
+        });
+
+        actionMap.put("moveDown", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                moveSelection(2);
+            }
+        });
+
+        actionMap.put("moveLeft", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                moveSelection(-1);
+            }
+        });
+
+        actionMap.put("moveRight", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                moveSelection(1);
+            }
+        });
+
+        actionMap.put("confirm", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+                if (selectedIndex >= 0 && selectedIndex < currentButtons.length) {
+                    currentButtons[selectedIndex].doClick();
+                }
+            }
+        });
+
+        actionMap.put("back", new AbstractAction() {
+            public void actionPerformed(ActionEvent e) {
+            }
+        });
+    }
+    private void enableKeyboardNavigation(
+            JButton[] buttons,
+            int startIndex,
+            boolean allowBack
+    ) {
+        currentButtons = buttons;
+        selectedIndex = startIndex;
+
+        InputMap input = getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap map = getActionMap();
+
+        input.put(KeyStroke.getKeyStroke("RIGHT"), "menuRight");
+        input.put(KeyStroke.getKeyStroke("LEFT"), "menuLeft");
+        input.put(KeyStroke.getKeyStroke("DOWN"), "menuDown");
+        input.put(KeyStroke.getKeyStroke("UP"), "menuUp");
+        input.put(KeyStroke.getKeyStroke("ENTER"), "menuConfirm");
+        input.put(KeyStroke.getKeyStroke("ESCAPE"), "menuBack");
+
+        map.put("menuRight", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                moveSelection(1);
+            }
+        });
+
+        map.put("menuLeft", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                moveSelection(-1);
+            }
+        });
+
+        map.put("menuDown", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                moveSelection(2);
+            }
+        });
+
+        map.put("menuUp", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                moveSelection(-2);
+            }
+        });
+
+        map.put("menuConfirm", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (currentButtons == null ||
+                        selectedIndex < 0 ||
+                        selectedIndex >= currentButtons.length) {
+                    return;
+                }
+
+                JButton selected = currentButtons[selectedIndex];
+                if (selected != null && selected.isEnabled()) {
+                    selected.doClick();
+                }
+            }
+        });
+
+        map.put("menuBack", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (allowBack) {
+                    showMainActions();
+                }
+            }
+        });
+
+        updateSelection();
+    }
+
+    private void moveSelection(int direction) {
+        if (currentButtons == null || currentButtons.length == 0 ||
+                selectedIndex < 0) {
+            return;
+        }
+
+        int columns = 2;
+        int rows = (currentButtons.length + columns - 1) / columns;
+
+        int row = selectedIndex / columns;
+        int col = selectedIndex % columns;
+
+        for (int attempt = 0; attempt < rows * columns; attempt++) {
+            switch (direction) {
+                case 1:
+                    col = (col + 1) % columns;
+                    break;
+                case -1:
+                    col = (col - 1 + columns) % columns;
+                    break;
+                case 2:
+                    row = (row + 1) % rows;
+                    break;
+                case -2:
+                    row = (row - 1 + rows) % rows;
+                    break;
+                default:
+                    return;
+            }
+
+            int next = row * columns + col;
+
+            if (next < currentButtons.length &&
+                    currentButtons[next] != null &&
+                    currentButtons[next].isEnabled()) {
+                selectedIndex = next;
+                updateSelection();
+                return;
+            }
+        }
+    }
+
+    public void showMainActions() {
+        actions.removeAll();
+        actions.setLayout(new GridLayout(1, 2, 8, 8));
+
+        actions.add(fight);
+        actions.add(change);
+
+        enableKeyboardNavigation(
+            new JButton[]{fight, change},
+            0,
+            false
+        );
+
+        actions.revalidate();
+        actions.repaint();
+    }
+
+    public void showContinueAction(Runnable onContinue) {
+        actions.removeAll();
+        actions.setLayout(new GridLayout(1, 1, 8, 8));
+
+        JButton cont = new JButton("CONTINUE");
+        style(cont);
+        cont.addActionListener(e -> onContinue.run());
+        actions.add(cont);
+
+        enableKeyboardNavigation(new JButton[]{cont}, 0, false);
+
+        actions.revalidate();
+        actions.repaint();
+    }
+
+    public void showAbilityActions() {
+        actions.removeAll();
+        actions.setLayout(new GridLayout(2, 2, 8, 8));
+
+        for (JButton move : moves) {
+            actions.add(move);
+        }
+
+        enableKeyboardNavigation(moves, 0, true);
+
+        actions.revalidate();
+        actions.repaint();
+    }
+
+    public void setAbilityButton(int index, String text) {
+        if (index >= 0 && index < moves.length) {
+            moves[index].setText(text);
+        }
+    }
+
+    public JButton getAbilityButton(int index) {
+        if (index >= 0 && index < moves.length) {
+            return moves[index];
+        }
+        return null;
+    }
+
+    public void showSwitchActions(
+            Wildling[] party,
+            int activeIndex,
+            boolean forced,
+            IntConsumer onSelect
+    ) {
+        actions.removeAll();
+        actions.setLayout(new GridLayout(0, 2, 8, 8));
+
+        JButton[] buttons = new JButton[party.length + (forced ? 0 : 1)];
+
+        for (int i = 0; i < party.length; i++) {
+            final int index = i;
+            Wildling wildling = party[i];
+
+            JButton button = new JButton(
+                "<html><center>"
+                + wildling.getName()
+                + "<br>Lv. " + wildling.getLevel()
+                + "<br>HP " + wildling.getCurrentHP()
+                + "/" + wildling.getMaxHP()
+                + "</center></html>"
+            );
+
+            style(button);
+            button.setFont(new Font("Monospaced", Font.BOLD, 16));
+            button.setEnabled(i != activeIndex && !wildling.isFainted());
+
+            button.addActionListener(e -> {
+                showMainActions();
+                onSelect.accept(index);
+            });
+
+            buttons[i] = button;
+            actions.add(button);
+        }
+
+        if (!forced) {
+            JButton back = new JButton("BACK");
+            style(back);
+
+            back.addActionListener(e -> showMainActions());
+
+            buttons[party.length] = back;
+            actions.add(back);
+        }
+
+        int firstAvailable = -1;
+        for (int i = 0; i < buttons.length; i++) {
+            if (buttons[i] != null && buttons[i].isEnabled()) {
+                firstAvailable = i;
+                break;
+            }
+        }
+
+        enableKeyboardNavigation(buttons, firstAvailable, !forced);
+
+        actions.revalidate();
+        actions.repaint();
+    }
+
+    public void clearMessage() {
+        dialogue.setText("");
+    }
+
+    public void startNewAction(String message) {
+        dialogue.setText("");
+        addMessage(message);
+    }
+
+    public void addMessage(String message) {
+        dialogue.append(message + "\n");
+        dialogue.setCaretPosition(dialogue.getDocument().getLength());
+    }
+
+    public JButton getFightButton() {
+        return fight;
+    }
+
+    public JButton getSwitchButton() {
+        return change;
+    }
+
+    public void setBattleData(
+            Wildling player,
+            PollutionMonster enemy,
+            int pollution
+    ) {
+        scene.data(player, enemy, pollution);
+    }
+
+    public void setBattleButtonsEnabled(boolean enabled) {
+        fight.setEnabled(enabled);
+        change.setEnabled(enabled);
+
+        for (JButton button : moves) {
+            if (button != null) {
+                button.setEnabled(enabled);
+            }
+        }
+
+        updateSelection();
+    }
+
+    private static class BattleScene extends JPanel {
+
+        private Wildling player;
+        private PollutionMonster enemy;
+        private int pollution;
+
+        private final Image bg = SpriteLoader.load(
+            "/assets/battle/battle_background.png"
+        );
+
+        BattleScene() {
+            setPreferredSize(new Dimension(800, 420));
+            setBackground(new Color(195, 190, 145));
+        }
+
+        void data(Wildling player, PollutionMonster enemy, int pollution) {
+            this.player = player;
+            this.enemy = enemy;
+            this.pollution = pollution;
+
+            repaint();
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+
+            Graphics2D x = (Graphics2D) g.create();
+
+            x.setRenderingHint(
+                RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR
+            );
+
+            int w = getWidth();
+            int h = getHeight();
+
+            if (bg != null) {
+                x.drawImage(bg, 0, 0, w, h, this);
+            } else {
+                x.setColor(new Color(194, 184, 137));
+                x.fillRect(0, 0, w, h);
+            }
+
+            if (enemy != null) {
+                status(
+                    x, 18, 18, Math.min(270, w / 2 - 25), 76,
+                    enemy.getName(),
+                    enemy.getLevel(),
+                    enemy.getCurrentHP(),
+                    enemy.getMaxHP()
+                );
+
+                sprite(
+                    x,
+                    SpriteLoader.load(enemy.getSpritePath()),
+                    (int) (w * 0.62),
+                    (int) (h * 0.12),
+                    (int) (w * 0.28),
+                    (int) (h * 0.38)
+                );
+            }
+
+            if (player != null) {
+                sprite(
+                    x,
+                    SpriteLoader.load(player.getSpritePath()),
+                    (int) (w * 0.06),
+                    (int) (h * 0.43),
+                    (int) (w * 0.32),
+                    (int) (h * 0.48)
+                );
+
+                int bw = Math.min(285, w / 2 - 20);
+
+                status(
+                    x, w - bw - 18, h - 98, bw, 80,
+                    player.getName(),
+                    player.getLevel(),
+                    player.getCurrentHP(),
+                    player.getMaxHP()
+                );
+            }
+
+            x.setColor(new Color(30, 30, 30, 210));
+            x.fillRoundRect(w - 155, 12, 140, 22, 8, 8);
+
+            x.setColor(Color.WHITE);
+            x.setFont(new Font("Monospaced", Font.BOLD, 11));
+            x.drawString("POLLUTION " + pollution + "%", w - 148, 27);
+
+            x.setColor(Color.GRAY);
+            x.fillRect(w - 148, 32, 126, 7);
+
+            x.setColor(new Color(155, 75, 180));
+            x.fillRect(w - 148, 32, 126 * pollution / 100, 7);
+
+            x.dispose();
+        }
+
+        private void sprite(
+            Graphics2D g,
+            Image image,
+            int x,
+            int y,
+            int width,
+            int height
+        ) {
+            if (image != null) {
+                int iw = image.getWidth(this);
+                int ih = image.getHeight(this);
+
+                if (iw > 0 && ih > 0) {
+                    double scale = Math.min(
+                        (double) width / iw,
+                        (double) height / ih
+                    );
+
+                    int dw = (int) (iw * scale);
+                    int dh = (int) (ih * scale);
+
+                    g.drawImage(
+                        image,
+                        x + (width - dw) / 2,
+                        y + (height - dh) / 2,
+                        dw,
+                        dh,
+                        this
+                    );
+
+                    return;
+                }
+            }
+
+            g.setColor(new Color(70, 70, 70, 120));
+            g.fillOval(
+                x + width / 4,
+                y + height / 4,
+                width / 2,
+                height / 2
+            );
+
+            g.setColor(Color.WHITE);
+            g.drawString("ADD SPRITE", x + width / 4, y + height / 2);
+        }
+
+        private void status(
+            Graphics2D g,
+            int x,
+            int y,
+            int w,
+            int h,
+            String name,
+            int level,
+            int hp,
+            int maxHP
+        ) {
+            g.setColor(new Color(248, 246, 220));
+            g.fillRoundRect(x, y, w, h, 12, 12);
+
+            g.setColor(new Color(55, 65, 48));
+            g.setStroke(new BasicStroke(3));
+            g.drawRoundRect(x, y, w, h, 12, 12);
+
+            g.setFont(new Font("Monospaced", Font.BOLD, 13));
+            g.setColor(Color.BLACK);
+
+            g.drawString(name.toUpperCase(), x + 10, y + 22);
+            g.drawString("Lv" + level, x + w - 48, y + 22);
+
+            int bx = x + 35;
+            int by = y + 24;
+            int bw = w - 48;
+
+            g.setFont(new Font("Monospaced", Font.BOLD, 10));
+            g.drawString("HP", x + 10, by + 10);
+
+            g.setColor(Color.DARK_GRAY);
+            g.fillRoundRect(bx, by, bw, 12, 6, 6);
+
+            double ratio = maxHP == 0 ? 0 : (double) hp / maxHP;
+
+            if (ratio > 0.5) {
+                g.setColor(new Color(91, 167, 83));
+            } else if (ratio > 0.2) {
+                g.setColor(new Color(220, 170, 45));
+            } else {
+                g.setColor(new Color(190, 55, 45));
+            }
+
+            g.fillRoundRect(bx, by, (int) (bw * ratio), 12, 6, 6);
+
+            g.setColor(Color.BLACK);
+            g.drawString(hp + "/" + maxHP, x + w - 78, y + 65);
+        }
+    }
+}

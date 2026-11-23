@@ -3,6 +3,7 @@ package game;
 import game.world.OverworldScene;
 
 import java.awt.Color;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -11,6 +12,7 @@ import java.awt.Toolkit;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 
+import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
@@ -25,6 +27,7 @@ public class GamePanel extends JPanel {
     private final Timer timer; 
 
     private Scene scene;
+    private JComponent overlay; // a Swing screen (e.g. battle) shown in place of the game
 
 
     public GamePanel() {
@@ -53,6 +56,30 @@ public class GamePanel extends JPanel {
 
     public void switchTo(Scene next) {
         scene = next;
+    }
+
+    // pauses the game and shows another component in this panel's spot in the window
+    public void showOverlay(JComponent component) {
+        Container parent = getParent();
+        timer.stop();
+        input.releaseAll();
+        overlay = component;
+        parent.remove(this);
+        parent.add(overlay);
+        parent.revalidate();
+        parent.repaint();
+    }
+
+    public void closeOverlay() {
+        Container parent = overlay.getParent();
+        parent.remove(overlay);
+        overlay = null;
+        parent.add(this);
+        parent.revalidate();
+        parent.repaint();
+        input.releaseAll();
+        requestFocusInWindow();
+        timer.start();
     }
 
     private void update() {

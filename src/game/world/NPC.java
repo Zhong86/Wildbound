@@ -28,6 +28,7 @@ public class NPC extends Entity {
             }
             case "just-finished" -> {
                 quest.status = "done";
+                quest.giveReward(world.inventory);
                 return quest.finishDialog;
             }
             default -> {
@@ -44,10 +45,6 @@ public class NPC extends Entity {
         moving = false; 
         dialogs = linesFor(level);
         quest = Quest.forLevel(level);
-    }
-
-    public String getReward() {
-        return quest.reward;
     }
 
     public boolean questDone() {
@@ -79,5 +76,10 @@ public class NPC extends Entity {
     @Override
     public void draw(Graphics2D g) {
         drawSprite(g);
+    }
+
+    // tmp 
+    public void finish() {
+        quest.finishQuest();
     }
 }

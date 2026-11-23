@@ -3,10 +3,11 @@ package game.world;
 import java.util.HashMap;
 import java.util.Map;
 
+import game.battle.Pollution;
+
 public class Quest {
 
     protected String title;
-
     protected Map<String, Integer> tasks;
     protected Map<String, Integer> progress = new HashMap<>();
     protected String status = "not-taken"; // not-taken, taken, just-finished, done
@@ -33,12 +34,58 @@ public class Quest {
             status = "just-finished";
     }
 
+    public void changePollutionProgress(int val) {
+        if (!status.equals("taken") || !tasks.containsKey("pollution_level"))
+            return;
+        progress.put("pollution_level", val);
+        if (isComplete())
+            status = "just-finished";
+
+    }
+
     public boolean isComplete() {
         for (Map.Entry<String, Integer> task : tasks.entrySet()) {
-            if (progress.getOrDefault(task.getKey(), 0) < task.getValue())
+            String key = task.getKey();
+            int val = task.getValue();
+            if (key.equals("pollution_level")) {
+                int curr = Pollution.get();
+                if (curr > val)
+                    return false;
+            } else if (progress.getOrDefault(key, 0) < val)
                 return false;
         }
         return true;
+    }
+
+    public void giveReward(Inventory inventory) {
+        String[] parts = reward.split(":");
+        inventory.add(parts[0], Integer.parseInt(parts[1]));
+    }
+
+    public String summary() {
+        StringBuilder text = new StringBuilder(title + " - " + statusLabel() + "\n");
+        boolean first = true;
+        for (Map.Entry<String, Integer> task : tasks.entrySet()) {
+            int done = Math.min(progress.getOrDefault(task.getKey(), 0), task.getValue());
+            if (!first)
+                text.append(", ");
+            text.append(label(task.getKey())).append(" ").append(done).append("/").append(task.getValue());
+            first = false;
+        }
+        return text.toString();
+    }
+
+    private String statusLabel() {
+        return switch (status) {
+            case "taken" -> "In progress";
+            case "just-finished" -> "Done! Go back to Bob";
+            default -> status;
+        };
+    }
+
+    private static String label(String id) {
+        String words = id.replace('_', ' ');
+        return Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 
     public static Quest forLevel(int level) {
@@ -53,7 +100,7 @@ public class Quest {
                     "not-taken",
                     "potion:5",
                     "Pollution monsters have taken over the meadow.\nCan you drive out three of them?",
-                    "Thank you, here's something for your trouble.");
+                    "Thank you, here's 5 potions for your trouble.");
             case 2 -> new Quest(
                     "Save the River",
                     Map.of(
@@ -82,36 +129,16 @@ public class Quest {
                             "defeat_boss_monster", 1,
                             "pollution_level", 0),
                     "not-taken",
-                    "game:finished",
+                    "game_finished:1",
                     "You have to beat the boss",
                     "You beat the game");
             default -> null;
         };
     }
 
-    public String summary() {
-        StringBuilder text = new StringBuilder(title + " - " + statusLabel() + "\n");
-        boolean first = true;
-        for (Map.Entry<String, Integer> task : tasks.entrySet()) {
-            int done = Math.min(progress.getOrDefault(task.getKey(), 0), task.getValue());
-            if (!first)
-                text.append(", ");
-            text.append(label(task.getKey())).append(" ").append(done).append("/").append(task.getValue());
-            first = false;
-        }
-        return text.toString();
+
+    // tmp func utk test cepet
+    public void finishQuest() {
+        status = "just-finished";       
     }
-
-    private String statusLabel() {
-    return switch (status) {
-        case "taken" -> "In progress";
-        case "just-finished" -> "Done! Go back to Bob";
-        default -> status;
-    };
-}
-
-private static String label(String id) {
-    String words = id.replace('_', ' ');
-    return Character.toUpperCase(words.charAt(0)) + words.substring(1);
-}
 }

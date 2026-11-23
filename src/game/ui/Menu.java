@@ -8,6 +8,7 @@ import java.awt.event.KeyEvent;
 
 import game.GamePanel;
 import game.Input;
+import game.battle.Wildling;
 import game.world.Inventory;
 import game.world.Quest;
 import game.world.World;
@@ -125,7 +126,12 @@ public class Menu {
 
     private void drawParty(Graphics2D d) {
         int y = subPanel(d, "Party");
-        text(d, "No Wildlings yet.", SUB_X + PADDING, y, FADED);
+        for (Wildling wildling : world.party) {
+            Color color = wildling.isFainted() ? FADED : INK;
+            text(d, wildling.getName() + " Lv" + wildling.getLevel(), SUB_X + PADDING, y, color);
+            rightText(d, "HP " + wildling.getCurrentHP() + "/" + wildling.getMaxHP(), y, color);
+            y += LINE_HEIGHT;
+        }
     }
 
     private void drawQuit(Graphics2D d) {
