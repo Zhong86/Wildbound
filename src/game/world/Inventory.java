@@ -7,7 +7,7 @@ import java.util.Map;
 import game.battle.Wildling;
 
 public class Inventory {
-    private final Map<String, Integer> items = new LinkedHashMap<>();
+    private static final Map<String, Integer> items = new LinkedHashMap<>();
 
     public void add(String item, int amount) {
         items.merge(item, amount, Integer::sum);

@@ -77,9 +77,4 @@ public class NPC extends Entity {
     public void draw(Graphics2D g) {
         drawSprite(g);
     }
-
-    // tmp 
-    public void finish() {
-        quest.finishQuest();
-    }
 }

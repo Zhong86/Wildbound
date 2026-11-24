@@ -26,7 +26,7 @@ public abstract class Entity {
     protected boolean footToggle;
 
     protected int moveTicks; 
-    protected int stepFrames = 16; //   when = 16, moves 1 tick per frame because 1 tile size is 16
+    protected int stepFrames = 16; //   when = 16, moves 1 pixel per frame because 1 tile size is 16
 
     protected int dirX, dirY;
 
