@@ -17,9 +17,10 @@ import game.world.World;
 
 public class Menu {
 
-    private enum Screen { CLOSED, MAIN, PARTY, USE_ITEM, ITEMS, QUESTS, QUEST_DETAIL, QUIT }
+    private enum Screen { CLOSED, MAIN, PARTY, PARTY_ACTION, STATS, USE_ITEM, ITEMS, QUESTS, QUEST_DETAIL, QUIT }
 
     private static final String[] OPTIONS = { "Party", "Items", "Quests", "Quit" };
+    private static final String[] PARTY_ACTIONS = { "Use item", "Stats" };
 
     private static final Font FONT = new Font(Font.MONOSPACED, Font.BOLD, 8);
     private static final Color BACKGROUND = new Color(248, 248, 240);
@@ -45,6 +46,7 @@ public class Menu {
     private int quitCursor;
     private int partyCursor;
     private int itemCursor;
+    private int actionCursor;
 
     public Menu(World world, Dialog dialog) {
         this.world = world;
@@ -78,17 +80,29 @@ public class Menu {
                 if (up) partyCursor = (partyCursor + size - 1) % size;
                 if (down) partyCursor = (partyCursor + 1) % size;
                 if (back) screen = Screen.MAIN;
+                else if (confirm) {
+                    screen = Screen.PARTY_ACTION;
+                    actionCursor = 0;
+                }
+            }
+            case PARTY_ACTION -> {
+                if (up || down) actionCursor = 1 - actionCursor;
+                if (back) screen = Screen.PARTY;
+                else if (confirm && actionCursor == 1) screen = Screen.STATS;
                 else if (confirm && world.inventory.isEmpty()) dialog.open("You don't have any items.");
                 else if (confirm) {
                     screen = Screen.USE_ITEM;
                     itemCursor = 0;
                 }
             }
+            case STATS -> {
+                if (back || confirm) screen = Screen.PARTY_ACTION;
+            }
             case USE_ITEM -> {
                 List<String> items = itemNames();
                 if (up) itemCursor = (itemCursor + items.size() - 1) % items.size();
                 if (down) itemCursor = (itemCursor + 1) % items.size();
-                if (back) screen = Screen.PARTY;
+                if (back) screen = Screen.PARTY_ACTION;
                 else if (confirm) {
                     dialog.open(world.inventory.use(items.get(itemCursor), world.party[partyCursor]));
                     screen = Screen.PARTY;
@@ -136,7 +150,7 @@ public class Menu {
 
         drawMain(d);
         switch (screen) {
-            case PARTY, USE_ITEM -> drawParty(d);
+            case PARTY, PARTY_ACTION, STATS, USE_ITEM -> drawParty(d);
             case QUIT -> drawQuit(d);
             default -> { }
         }
@@ -168,9 +182,24 @@ public class Menu {
         d.drawLine(SUB_X + PADDING, y, SUB_X + SUB_W - PADDING, y);
         y += 6;
 
-        if (screen != Screen.USE_ITEM) {
-            text(d, "E: use an item", SUB_X + PADDING, y, FADED);
-            return;
+        switch (screen) {
+            case PARTY -> {
+                text(d, "E: choose a Wildling", SUB_X + PADDING, y, FADED);
+                return;
+            }
+            case PARTY_ACTION -> {
+                for (int i = 0; i < PARTY_ACTIONS.length; i++) {
+                    text(d, PARTY_ACTIONS[i], SUB_X + 16, y, INK);
+                    if (i == actionCursor) arrow(d, SUB_X + PADDING, y);
+                    y += LINE_HEIGHT;
+                }
+                return;
+            }
+            case STATS -> {
+                drawStats(d, world.party[partyCursor], y);
+                return;
+            }
+            default -> { }
         }
 
         text(d, "Use which item?", SUB_X + PADDING, y, INK);
@@ -181,6 +210,23 @@ public class Menu {
             text(d, label(item), SUB_X + 16, y, INK);
             rightText(d, "x" + world.inventory.getItems().get(item), y, INK);
             if (i == itemCursor) arrow(d, SUB_X + PADDING, y);
+            y += LINE_HEIGHT;
+        }
+    }
+
+    private void drawStats(Graphics2D d, Wildling w, int y) {
+        String[][] rows = {
+            { "Level", "" + w.getLevel() },
+            { "HP", w.getCurrentHP() + "/" + w.getMaxHP() },
+            { "Attack", "" + w.getAttack() },
+            { "Speed", "" + w.getSpeed() },
+            { "EXP", w.getExperience() + "/" + w.getXPToNextLevel() }
+        };
+        text(d, w.getName() + " (" + label(w.getElement().name().toLowerCase()) + ")", SUB_X + PADDING, y, INK);
+        y += LINE_HEIGHT;
+        for (String[] row : rows) {
+            text(d, row[0], SUB_X + 16, y, INK);
+            rightText(d, row[1], y, INK);
             y += LINE_HEIGHT;
         }
     }

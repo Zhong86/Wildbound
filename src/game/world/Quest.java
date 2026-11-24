@@ -93,9 +93,9 @@ public class Quest {
             case 1 -> new Quest(
                     "Clear the Meadow",
                     Map.of(
-                            "defeat_smog_monster", 1,
+                            //"defeat_smog_monster", 1,
                             "defeat_toxic_monster", 1,
-                            "defeat_trash_monster", 2,
+                            //"defeat_trash_monster", 2,
                             "pollution_level", 50),
                     "not-taken",
                     "potion:5",
@@ -105,8 +105,8 @@ public class Quest {
                     "Save the River",
                     Map.of(
                             "defeat_toxic_monster", 3,
-                            "defeat_smog_monster", 2,
-                            "defeat_trash_monster", 1,
+                            //"defeat_smog_monster", 2,
+                            //"defeat_trash_monster", 1,
                             "pollution_level", 30),
                     "not-taken",
                     "antidote:2",

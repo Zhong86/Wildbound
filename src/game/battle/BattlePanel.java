@@ -132,14 +132,8 @@ public class BattlePanel extends JPanel {
     // KEYBOARD NAVIGATION (USED BY EVERY MENU)
     // --------------------------------------------------
 
-    private void enableKeyboardNavigation(
-            JButton[] buttons,
-            int startIndex,
-            boolean allowBack
-    ) {
-        currentButtons = buttons;
-        selectedIndex = startIndex;
-
+    // Move the selection to the first enabled button if the current one can't be used.
+    private void fixSelection() {
         if (currentButtons == null || currentButtons.length == 0) {
             selectedIndex = -1;
         } else if (selectedIndex < 0 || selectedIndex >= currentButtons.length
@@ -153,6 +147,16 @@ public class BattlePanel extends JPanel {
                 }
             }
         }
+    }
+
+    private void enableKeyboardNavigation(
+            JButton[] buttons,
+            int startIndex,
+            boolean allowBack
+    ) {
+        currentButtons = buttons;
+        selectedIndex = startIndex;
+        fixSelection();
 
         InputMap input = getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
         ActionMap map = getActionMap();
@@ -504,6 +508,10 @@ public class BattlePanel extends JPanel {
             }
         }
 
+        // buttons may have been disabled when the menu was built (e.g. after a faint)
+        if (enabled) {
+            fixSelection();
+        }
         updateSelection();
     }
 
