@@ -30,6 +30,11 @@ public class World {
         { 21, 7 }, { 10, 10 }, { 19, 16 },              // level 2
         { 32, 13 }, { 36, 27 }, { 44, 30 }              // level 3
     };
+    private static final String[] ENEMY_KINDS = {
+        "toxic", "trash", "smog",
+        "toxic", "toxic", "toxic",
+        "smog", "smog", "toxic"
+    };
 
     // map
     private final boolean[] cleaned = new boolean[5];
@@ -45,6 +50,33 @@ public class World {
     public World() {
         loadImages();
         npc = createNpc(1);
+        for (int i = 0; i < ENEMY_SPOTS.length; i++)
+            enemies.add(new Enemy(ENEMY_SPOTS[i][0], ENEMY_SPOTS[i][1], ENEMY_KINDS[i], i));
+    }
+
+    public void updateEnemies(Entity player) {
+        for (Enemy enemy : enemies)
+            enemy.update(this, player);
+    }
+
+    // counts the tile an enemy is stepping into too, so nothing walks into it mid-step
+    public Enemy enemyAt(int x, int y) {
+        for (Enemy enemy : enemies) {
+            if (enemy.getTileX() == x && enemy.getTileY() == y)
+                return enemy;
+            if (enemy.nextTileX() == x && enemy.nextTileY() == y)
+                return enemy;
+        }
+        return null;
+    }
+
+    public void defeat(Enemy enemy) {
+        enemies.remove(enemy);
+    }
+
+    // used when loading a save, drops every enemy whose spot isn't in the list
+    public void keepEnemies(List<Integer> spots) {
+        enemies.removeIf(enemy -> !spots.contains(enemy.getSpot()));
     }
 
     public boolean consumeNpcMove() {
@@ -158,7 +190,7 @@ public class World {
     }
 
     public int tileAt(int x, int y) {
-        if (npcAt(x, y) != null)
+        if (npcAt(x, y) != null || enemyAt(x, y) != null)
             return BLOCKED;
         return terrainAt(x, y);
     }
@@ -174,7 +206,11 @@ public class World {
         return LEVELS[y][x];
     }
 
-    public void cleanLevel(int n) { cleaned[n] = true; }
+    // a cleaned area has no monsters left in it
+    public void cleanLevel(int n) {
+        cleaned[n] = true;
+        enemies.removeIf(enemy -> levelAt(enemy.getTileX(), enemy.getTileY()) == n);
+    }
 
     public boolean isCleaned(int n) { return cleaned[n]; }
 

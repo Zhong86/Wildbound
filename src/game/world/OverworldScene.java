@@ -66,13 +66,20 @@ public class OverworldScene implements Scene {
         }
 
         player.update(world, input);
+        world.updateEnemies(player);
 
         if (player.consumeBattleTrigger()) {
-            startBattle(Roster.randomEnemy());
+            startBattle(Roster.randomEnemy(), null);
             return;
         }
 
         if (!player.isMoving() && input.wasPressed(KeyEvent.VK_E)) {
+            Enemy enemy = world.enemyAt(player.facingX(), player.facingY());
+            if (enemy != null) {
+                enemy.faceTowards(player);
+                startBattle(enemy.toMonster(), enemy);
+                return;
+            }
             String text = world.interact(player);
             if (text != null)
                 dialog.open(text);
@@ -83,13 +90,16 @@ public class OverworldScene implements Scene {
         camera.follow(player.pixelX(), player.pixelY(), world);
     }
 
-    private void startBattle(PollutionMonster enemy) {
-        Battle battle = new Battle(world.party, enemy, win -> endBattle(enemy, win));
+    // source is the monster on the map, null for a random grass encounter
+    private void startBattle(PollutionMonster enemy, Enemy source) {
+        Battle battle = new Battle(world.party, enemy, win -> endBattle(enemy, source, win));
         game.showOverlay(battle.getPanel());
     }
 
-    private void endBattle(PollutionMonster enemy, boolean win) {
+    private void endBattle(PollutionMonster enemy, Enemy source, boolean win) {
         game.closeOverlay();
+        if (win && source != null)
+            world.defeat(source);
         if (win) {
             Quest quest = world.getActiveQuest();
             if (quest != null) {

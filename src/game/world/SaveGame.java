@@ -39,6 +39,11 @@ public class SaveGame {
                 cleaned.add("" + level);
         data.setProperty("world.cleaned", String.join(",", cleaned));
 
+        List<String> enemies = new ArrayList<>();
+        for (Enemy enemy : world.enemies)
+            enemies.add("" + enemy.getSpot());
+        data.setProperty("world.enemies", String.join(",", enemies));
+
         data.setProperty("npc.level", "" + world.npcLevel());
         Quest quest = world.npc.getQuest();
         if (quest != null) {
@@ -90,6 +95,16 @@ public class SaveGame {
             for (String level : data.getProperty("world.cleaned", "").split(","))
                 if (!level.isEmpty())
                     world.cleanLevel(Integer.parseInt(level));
+
+            // saves from before overworld enemies existed have no list, they keep every enemy
+            String enemies = data.getProperty("world.enemies");
+            if (enemies != null) {
+                List<Integer> spots = new ArrayList<>();
+                for (String spot : enemies.split(","))
+                    if (!spot.isEmpty())
+                        spots.add(Integer.parseInt(spot));
+                world.keepEnemies(spots);
+            }
 
             world.placeNpc(num(data, "npc.level"));
             Quest quest = world.npc.getQuest();
