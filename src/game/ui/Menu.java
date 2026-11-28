@@ -19,7 +19,7 @@ public class Menu {
 
     private enum Screen { CLOSED, MAIN, PARTY, PARTY_ACTION, STATS, USE_ITEM, ITEMS, QUESTS, QUEST_DETAIL, QUIT }
 
-    private static final String[] OPTIONS = { "Party", "Items", "Quests", "Quit" };
+    private static final String[] OPTIONS = { "Party", "Items", "Quests", "Save", "Quit" };
     private static final String[] PARTY_ACTIONS = { "Use item", "Stats" };
 
     private static final Font FONT = new Font(Font.MONOSPACED, Font.BOLD, 8);
@@ -40,6 +40,8 @@ public class Menu {
 
     private final World world; 
     private final Dialog dialog;
+    private final Runnable onSave;
+    private final Runnable onQuit;
 
     private Screen screen = Screen.CLOSED;
     private int cursor; 
@@ -48,9 +50,11 @@ public class Menu {
     private int itemCursor;
     private int actionCursor;
 
-    public Menu(World world, Dialog dialog) {
+    public Menu(World world, Dialog dialog, Runnable onSave, Runnable onQuit) {
         this.world = world;
         this.dialog = dialog;
+        this.onSave = onSave;
+        this.onQuit = onQuit;
     }
 
     public void open() {
@@ -114,7 +118,10 @@ public class Menu {
             case QUIT -> {
                 if (up || down) quitCursor = 1 - quitCursor;
                 if (back) screen = Screen.MAIN;
-                else if (confirm && quitCursor == 0) System.exit(0);
+                else if (confirm && quitCursor == 0) {
+                    screen = Screen.CLOSED;
+                    onQuit.run();
+                }
                 else if (confirm) screen = Screen.MAIN;
             }
             case CLOSED -> { }
@@ -134,6 +141,10 @@ public class Menu {
             case 2 -> {
                 Quest quest = world.getActiveQuest();
                 dialog.open(quest == null ? "You don't have a quest right now. Go talk to Bob!" : quest.summary());
+            }
+            case 3 -> {
+                screen = Screen.CLOSED;
+                onSave.run();
             }
             default -> {
                 screen = Screen.QUIT;
@@ -239,7 +250,7 @@ public class Menu {
         int w = 110, h = PADDING * 2 + LINE_HEIGHT * 3;
         int x = (GamePanel.WIDTH - w) / 2, y = (GamePanel.HEIGHT - h) / 2;
         panel(d, x, y, w, h);
-        text(d, "Quit the game?", x + PADDING, y + PADDING, INK);
+        text(d, "Quit to title?", x + PADDING, y + PADDING, INK);
         String[] answers = { "Yes", "No" };
         for (int i = 0; i < answers.length; i++) {
             int ay = y + PADDING + LINE_HEIGHT * (i + 1);

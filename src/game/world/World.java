@@ -101,6 +101,16 @@ public class World {
         }
     }
 
+    public int npcLevel() {
+        return levelAt(npc.getTileX(), npc.getTileY());
+    }
+
+    // used when loading a save, the npc starts at level 1
+    public void placeNpc(int level) {
+        if (level > 1 && level < NPC_SPOTS.length && NPC_SPOTS[level] != null)
+            npc.moveToNext(NPC_SPOTS[level][0], NPC_SPOTS[level][1], level);
+    }
+
     public String interact(Entity who) {
         int x = who.facingX(), y = who.facingY();
 

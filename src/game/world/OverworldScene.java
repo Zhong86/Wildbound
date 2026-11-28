@@ -8,6 +8,7 @@ import game.Camera;
 import game.GamePanel;
 import game.Input;
 import game.Scene;
+import game.TitleScene;
 import game.battle.Battle;
 import game.battle.Pollution;
 import game.battle.PollutionMonster;
@@ -26,13 +27,27 @@ public class OverworldScene implements Scene {
     private final Camera camera = new Camera();
     private final Dialog dialog = new Dialog();
 
-    private final Menu menu = new Menu(world, dialog);
+    private final Menu menu = new Menu(world, dialog, this::save, this::quitToTitle);
     private final PollutionBar pollutionBar = new PollutionBar();
 
     private int fadeTimer = 0;
 
     public OverworldScene(GamePanel game) {
         this.game = game;
+        Pollution.set(Pollution.START); // pollution is static, so a new game has to reset it
+    }
+
+    // returns false if the save couldn't be read, the scene is then a new game
+    public boolean load() {
+        return SaveGame.load(world, player);
+    }
+
+    private void save() {
+        dialog.open(SaveGame.save(world, player) ? "Game saved." : "Couldn't save the game.");
+    }
+
+    private void quitToTitle() {
+        game.switchTo(new TitleScene(game));
     }
 
     @Override

@@ -81,6 +81,14 @@ public class Wildling {
         return gained;
     }
 
+    // puts back the progress from a save file
+    public void restore(int level, int maxHP, int currentHP, int xp) {
+        this.level = level;
+        this.maxHP = maxHP;
+        this.currentHP = Math.max(0, Math.min(maxHP, currentHP));
+        this.xp = xp;
+    }
+
     public boolean isFainted() {
         return currentHP <= 0;
     }
