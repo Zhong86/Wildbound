@@ -23,8 +23,9 @@ public class World {
     public static final int BLOCKED=-1,LAND=0,GRASS=1,GATE=2;
 
     private static final int[] START = { 4, 14 };
-    private static final int[][] NPC_SPOTS = { null, { 6, 19 }, { 16, 15 }, { 30, 16 }, null }; // by level
+    private static final int[][] NPC_SPOTS = { null, { 6, 19 }, { 16, 15 }, { 30, 16 }, { 36, 17 } }; // by level
     private static final int[] BOSS = { 38, 16 };
+    public static final int BOSS_SPOT = 9; // the boss's spot index in the save, after the ENEMY_SPOTS
     private static final int[][] ENEMY_SPOTS = {
         { 10, 19 }, { 11, 28 }, { 17, 32 },             // level 1
         { 21, 7 }, { 10, 10 }, { 19, 16 },              // level 2
@@ -52,6 +53,7 @@ public class World {
         npc = createNpc(1);
         for (int i = 0; i < ENEMY_SPOTS.length; i++)
             enemies.add(new Enemy(ENEMY_SPOTS[i][0], ENEMY_SPOTS[i][1], ENEMY_KINDS[i], i));
+        enemies.add(new Enemy(BOSS[0], BOSS[1], "boss", BOSS_SPOT));
     }
 
     public void updateEnemies(Entity player) {
@@ -62,9 +64,7 @@ public class World {
     // counts the tile an enemy is stepping into too, so nothing walks into it mid-step
     public Enemy enemyAt(int x, int y) {
         for (Enemy enemy : enemies) {
-            if (enemy.getTileX() == x && enemy.getTileY() == y)
-                return enemy;
-            if (enemy.nextTileX() == x && enemy.nextTileY() == y)
+            if (enemy.occupies(x, y))
                 return enemy;
         }
         return null;

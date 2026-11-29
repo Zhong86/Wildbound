@@ -10,6 +10,7 @@ import game.Input;
 import game.Scene;
 import game.TitleScene;
 import game.battle.Battle;
+import game.battle.BossMonster;
 import game.battle.Pollution;
 import game.battle.PollutionMonster;
 import game.battle.Roster;
@@ -77,6 +78,11 @@ public class OverworldScene implements Scene {
             Enemy enemy = world.enemyAt(player.facingX(), player.facingY());
             if (enemy != null) {
                 enemy.faceTowards(player);
+                // the boss only fights once Bob gave the quest, so the win always counts
+                if (enemy.isBoss() && !bossQuestTaken()) {
+                    dialog.open("A huge pollution monster blocks the den.\nTalk to Bob before you face it.");
+                    return;
+                }
                 startBattle(enemy.toMonster(), enemy);
                 return;
             }
@@ -117,7 +123,14 @@ public class OverworldScene implements Scene {
         }
     }
 
+    private boolean bossQuestTaken() {
+        Quest quest = world.getActiveQuest();
+        return quest != null && quest.tasks.containsKey("defeat_boss_monster");
+    }
+
     private static String monsterKey(PollutionMonster enemy) {
+        if (enemy instanceof BossMonster)
+            return "boss";
         return switch (enemy.getElement()) {
             case TOXIC -> "toxic";
             case SMOG -> "smog";

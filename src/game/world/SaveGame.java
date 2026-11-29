@@ -43,6 +43,7 @@ public class SaveGame {
         for (Enemy enemy : world.enemies)
             enemies.add("" + enemy.getSpot());
         data.setProperty("world.enemies", String.join(",", enemies));
+        data.setProperty("world.boss", "" + enemies.contains("" + World.BOSS_SPOT));
 
         data.setProperty("npc.level", "" + world.npcLevel());
         Quest quest = world.npc.getQuest();
@@ -103,6 +104,9 @@ public class SaveGame {
                 for (String spot : enemies.split(","))
                     if (!spot.isEmpty())
                         spots.add(Integer.parseInt(spot));
+                // saves from before the boss existed don't list it, it should still be there
+                if (data.getProperty("world.boss") == null)
+                    spots.add(World.BOSS_SPOT);
                 world.keepEnemies(spots);
             }
 

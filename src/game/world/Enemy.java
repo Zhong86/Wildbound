@@ -14,6 +14,7 @@ import game.battle.Roster;
 public class Enemy extends Entity {
 
     private static final String SHEET = "/assets/sprites/monsters_16x20_sprite_sheet_clearer_colors.png";
+    private static final String BOSS_SPRITE = "/assets/sprites/abyssal.png"; // one 80x64 frame
     private static final String[] KINDS = { "smog", "toxic", "trash" }; // row order in the sheet
     private static final int SIGHT = 3; // stops and looks at the player within this many tiles
     private static final int RANGE = 3; // wanders at most this many tiles from its spawn
@@ -26,6 +27,7 @@ public class Enemy extends Entity {
     private final String kind;
     private final int spot; // index in World.ENEMY_SPOTS, used by the save file
     private final SpriteSheet sheet;
+    private final BufferedImage bossImage;
     private final int homeX, homeY;
     private int ticks;
     private int waitTicks; // frames left before trying the next step
@@ -35,6 +37,7 @@ public class Enemy extends Entity {
         this.kind = kind;
         this.spot = spot;
         this.sheet = sheetFor(kind);
+        this.bossImage = kind.equals("boss") ? new SpriteSheet(BOSS_SPRITE, 1, 1).get(0, 0) : null;
         this.ticks = spot * 7; // so they don't all bob in sync
         this.homeX = tileX;
         this.homeY = tileY;
@@ -48,7 +51,8 @@ public class Enemy extends Entity {
 
     private static SpriteSheet sheetFor(String kind) {
         return SHEETS.computeIfAbsent(kind, k -> {
-            int row = java.util.Arrays.asList(KINDS).indexOf(k);
+            // the boss draws its own image, the sheet is only there for Entity
+            int row = java.util.Arrays.asList(KINDS).indexOf(k.equals("boss") ? "toxic" : k);
             if (row < 0) throw new IllegalArgumentException("Unknown enemy kind: " + k);
             return new SpriteSheet(SHEET, row, 16, 20, 4, 4);
         });
@@ -58,6 +62,12 @@ public class Enemy extends Entity {
         ticks++;
         advanceStep();
         if (moving) return;
+
+        // the boss guards its den and never wanders off
+        if (isBoss()) {
+            faceTowards(player);
+            return;
+        }
 
         // hold still near the player so they can walk up and fight it
         int dx = player.getTileX() - tileX, dy = player.getTileY() - tileY;
@@ -88,6 +98,7 @@ public class Enemy extends Entity {
     // a fresh monster for the battle screen
     public PollutionMonster toMonster() {
         return switch (kind) {
+            case "boss" -> Roster.boss();
             case "smog" -> Roster.smog();
             case "toxic" -> Roster.toxic();
             default -> Roster.trash();
@@ -95,6 +106,15 @@ public class Enemy extends Entity {
     }
 
     public int getSpot() { return spot; }
+
+    public boolean isBoss() { return kind.equals("boss"); }
+
+    // the boss is wider than a tile, it blocks the 3x2 tiles at its feet
+    public boolean occupies(int x, int y) {
+        if (isBoss())
+            return Math.abs(x - tileX) <= 1 && y <= tileY && y >= tileY - 1;
+        return (x == tileX && y == tileY) || (x == nextTileX() && y == nextTileY());
+    }
 
     // the idle loop doubles as the walk cycle, the sheet has no walking frames
     @Override
@@ -104,6 +124,13 @@ public class Enemy extends Entity {
 
     @Override
     public void draw(Graphics2D g) {
-        drawSprite(g);
+        if (!isBoss()) {
+            drawSprite(g);
+            return;
+        }
+
+        // centered on its tile and standing on it
+        g.drawImage(bossImage, pixelX() + (TILE - bossImage.getWidth()) / 2,
+                pixelY() + TILE - bossImage.getHeight(), null);
     }
 }

@@ -14,11 +14,16 @@ public class Battle {
 
     public Battle(Wildling[] party, PollutionMonster enemy, Consumer<Boolean> onEnd) {
         ui = new BattlePanel();
-        battle = new BattleSystem(party, enemy, ui, onEnd);
+        battle = new BattleSystem(party, enemy, ui, win -> {
+            SoundManager.stopMusic();
+            onEnd.accept(win);
+        });
 
         ui.getFightButton().addActionListener(e -> showAbilities());
 
         ui.getSwitchButton().addActionListener(e -> battle.showSwitchMenu());
+
+        SoundManager.playMusic("/assets/audio/battle_theme.wav");
     }
 
     public BattlePanel getPanel() {
@@ -35,9 +40,10 @@ public class Battle {
         for (int i = 0; i < 4 && i < abilities.length; i++) {
             final int index = i;
 
+            // empty slots get a blank, disabled button
             ui.setAbilityButton(
                 i,
-                abilities[i].getName() + " (" + abilities[i].getPower() + ")"
+                abilities[i] == null ? "" : abilities[i].getName() + " (" + abilities[i].getPower() + ")"
             );
 
             JButton button = ui.getAbilityButton(i);
