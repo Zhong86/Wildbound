@@ -16,7 +16,7 @@ public abstract class Entity {
     protected final int FRAMES_N = 3;
 
     // rendering sprites
-    private final BufferedImage[][] frames;
+    protected BufferedImage[][] frames;
 
     protected int tileX, tileY;
     protected int pixelOffsetX, pixelOffsetY;
@@ -40,27 +40,30 @@ public abstract class Entity {
             if (in == null)
                 throw new IllegalArgumentException("Sprite not found on path: " + spritePath);
             BufferedImage sheet = ImageIO.read(in);
-            int frameW = sheet.getWidth() / FRAMES_N; // e.g. 48 / 3 = 16
-            int frameH = sheet.getHeight() / DIR_N; // e.g. 80 / 4 = 20
-            frames = new BufferedImage[DIR_N][FRAMES_N];
-            for (int i = 0; i < DIR_N; i++) {
-                for (int j = 0; j < FRAMES_N; j++) {
-                    frames[i][j] = sheet.getSubimage(
-                            j * frameW, i * frameH, frameW, frameH);
+            if (!spritePath.equals("boss")) {
+                int frameW = sheet.getWidth() / FRAMES_N; // e.g. 48 / 3 = 16
+                int frameH = sheet.getHeight() / DIR_N; // e.g. 80 / 4 = 20
+                frames = new BufferedImage[DIR_N][FRAMES_N];
+                for (int i = 0; i < DIR_N; i++) {
+                    for (int j = 0; j < FRAMES_N; j++) {
+                        frames[i][j] = sheet.getSubimage(
+                                j * frameW, i * frameH, frameW, frameH);
+                    }
                 }
+            } else {
+                frames[0][0] = sheet.getSubimage(0, 0, sheet.getWidth(), sheet.getHeight());
             }
-
         } catch (Exception e) {
             throw new RuntimeException("Failed to load sprite in path: " + spritePath);
         }
     }
 
     // calculating movement
-    public boolean tryStep(int dx, int dy, World world) {
+    public boolean tryStep(int dx, int dy) {
         if (moving)
             return false;
         setFacing(dx, dy);
-        int nextTile = world.tileAt(tileX + dx, tileY + dy);
+        int nextTile = World.tileAt(tileX + dx, tileY + dy);
         if (nextTile != 0 && nextTile != 1)
             return false;
         dirX = dx;
@@ -146,4 +149,13 @@ public abstract class Entity {
         return tileY * TILE + pixelOffsetY;
     }
 
+
+    // to check if entity is moving towards another tile
+    public int nextTileX() {
+        return moving ? tileX + dirX : tileX;
+    }
+
+    public int nextTileY() {
+        return moving ? tileY + dirY : tileY;
+    }
 }

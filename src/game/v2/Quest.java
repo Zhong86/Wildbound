@@ -1,12 +1,11 @@
 package game.v2;
 
-import java.util.HashMap;
 import java.util.Map;
 
 public class Quest {
 
     protected String title;
-    protected Map<String, int[]> tasks;
+    protected Map<String, int[]> tasks; // Task-Name: { target, current }
     protected String status = "not-taken"; // not-taken, taken, just-finished, done
     protected String reward; // manual parsing, REWARD_3
 

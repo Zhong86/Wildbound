@@ -2,6 +2,7 @@ package game.v2;
 
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.imageio.ImageIO;
@@ -26,12 +27,12 @@ public class World {
     };
 
     // map 
-    private final boolean[] cleaned = new boolean[5];
-    private final BufferedImage[] cleanImg = new BufferedImage[128], pollutedImg = new BufferedImage[128]; // by tile char
+    private static final boolean[] cleaned = new boolean[5];
+    private static final BufferedImage[] cleanImg = new BufferedImage[128], pollutedImg = new BufferedImage[128]; // by tile char
 
     // entities / interactions
     public NPC npc;
-    public final List<Enemy> enemies = new ArrayList<>();
+    public static final List<Enemy> enemies = new ArrayList<>();
     public final Inventory inventory = new Inventory();
     public final Wildling[] party = Roster.starterParty();
     public static int currentLevel = 1;
@@ -44,8 +45,20 @@ public class World {
         
         int[] pos = NPC_SPOTS[currentLevel];
         npc = new NPC(pos[0], pos[1], NPC_SPRITE, Quest.forLevel(currentLevel));
+        //for(int i=0;i<ENEMY_SPOTS.length;i++) {
+        //    enemies.add(new Enemy(ENEMY_SPOTS[0], ENEMY_SPOTS[1], , spot));
+        //}
     }
 
+    // ================= world clean
+    public void cleanLevel(int n) {
+        cleaned[n] = true; 
+        enemies.removeIf(enemy -> levelAt(enemy.getTileX(), enemy.getTileY()) == n);
+
+        // need the other algorithm too
+    }
+
+    // ================= NPC based
     public void moveNpcToNextLevel() {
         if(++currentLevel >= NPC_SPOTS.length) return; 
         
@@ -64,7 +77,7 @@ public class World {
         }
 
         // gate check
-        if(MAP[y][x] >= '1' && MAP[y][x] <= '3' && !cleaned[currentLevel]) {
+        if(gateAt(x,y)) {
             return "Help " + npc.NAME + " clean the pollution in the area first!";
         }
         return null;
@@ -76,6 +89,29 @@ public class World {
         String status = npc.quest.status;
         if(status.equals("taken") || status.equals("just-finished")) return npc.quest;
         return null;
+    }
+
+    // ==================== CHECKS
+    public static int tileAt(int x, int y) {
+        if(enemyAt(x, y) != null) return BLOCKED;
+
+        if(x < 0 || y < 0 || x >= MAP[0].length || y >= MAP.length) return BLOCKED;
+        if(gateAt(x, y)) return BLOCKED;
+    }
+
+    public static Enemy enemyAt(int x, int y) {
+        for(Enemy e: enemies) {
+            if(e.getTileX() == x && e.getTileY() == y) return e;
+        }
+        return null;
+    }
+
+    public static int levelAt(int x, int y) {
+        return LEVELS[y][x];
+    }
+
+    public static boolean gateAt(int x, int y) {
+        return (MAP[y][x] >= '1' && MAP[y][x] <= '3') && !cleaned[currentLevel];
     }
 
     // awal buat map
