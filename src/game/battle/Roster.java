@@ -65,6 +65,16 @@ public class Roster {
         return new PollutionMonster("Smog Beast", Element.SMOG, 5, 50, 11, 14, smog, "/assets/battle/smog_front.png", 120);
     }
 
+    public static PollutionMonster boss() {
+        Ability[] abyssal = {
+            new Ability("Toxic Blast", Element.TOXIC, 60, true),
+            new Ability("Pollution Wave", Element.TOXIC, 50, true),
+            new Ability("Dark Smog", Element.SMOG, 45),
+            new Ability("Abyssal Strike", Element.TOXIC, 75)
+        };
+        return new BossMonster(abyssal, "/assets/battle/abyssal_front.png");
+    }
+
     public static PollutionMonster randomEnemy() {
         return switch (RANDOM.nextInt(3)) {
             case 0 -> trash();

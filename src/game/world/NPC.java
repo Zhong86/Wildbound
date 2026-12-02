@@ -67,6 +67,9 @@ public class NPC extends Entity {
             case 2 -> List.of(
                     "I used to fish in this river.",
                     "Watch your step, that water burns.");
+            case 4 -> List.of(
+                    "That thing in the den is where all the pollution comes from.",
+                    "Once it's gone, the forest can finally heal.");
             default -> List.of(
                     "Cough... the air here stings.",
                     "The heart of the forest is just past the smog.");

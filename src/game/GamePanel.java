@@ -1,7 +1,5 @@
 package game;
 
-import game.world.OverworldScene;
-
 import java.awt.Color;
 import java.awt.Container;
 import java.awt.Dimension;
@@ -41,7 +39,7 @@ public class GamePanel extends JPanel {
         addFocusListener(new FocusAdapter() {
             @Override public void focusLost(FocusEvent e) { input.releaseAll(); }
         });
-        scene = new OverworldScene(this); 
+        scene = new TitleScene(this);
         
         // makes the game update and repaint every Frame
         timer = new Timer(1000 / FPS, e -> {

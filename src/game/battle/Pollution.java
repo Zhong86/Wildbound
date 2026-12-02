@@ -1,7 +1,8 @@
 package game.battle;
 
 public class Pollution {
-    private static int level = 70;
+    public static final int START = 70;
+    private static int level = START;
 
     private Pollution() {
     }
@@ -15,6 +16,11 @@ public class Pollution {
         if (level >= 90)
             return 2.0;
         return 1 + 0.02 * (level / 10.0);
+    }
+
+    // used by new game and loading a save
+    public static void set(int value) {
+        level = Math.max(0, Math.min(100, value));
     }
 
     public static void change(int amount) {

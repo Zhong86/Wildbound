@@ -61,8 +61,9 @@ public class BattlePanel extends JPanel {
         style(change);
 
         for (int i = 0; i < moves.length; i++) {
-            moves[i] = new JButton("ABILITY " + (i + 1));
+            moves[i] = new JButton("");
             style(moves[i]);
+            moves[i].setEnabled(false);
         }
 
         actions.setBorder(
@@ -235,45 +236,73 @@ public class BattlePanel extends JPanel {
      * disabled buttons (for example, the active or fainted Wildling).
      */
     private void moveSelection(int direction) {
-        if (currentButtons == null || currentButtons.length == 0 ||
-                selectedIndex < 0) {
+        if (currentButtons == null || currentButtons.length == 0 || selectedIndex < 0) {
             return;
         }
 
-        int columns = 2;
+        final int columns = 2;
         int rows = (currentButtons.length + columns - 1) / columns;
+        int currentRow = selectedIndex / columns;
+        int currentCol = selectedIndex % columns;
 
-        int row = selectedIndex / columns;
-        int col = selectedIndex % columns;
-
-        for (int attempt = 0; attempt < rows * columns; attempt++) {
-            switch (direction) {
-                case 1:
-                    col = (col + 1) % columns;
-                    break;
-                case -1:
-                    col = (col - 1 + columns) % columns;
-                    break;
-                case 2:
-                    row = (row + 1) % rows;
-                    break;
-                case -2:
-                    row = (row - 1 + rows) % rows;
-                    break;
-                default:
+        if (direction == 1 || direction == -1) {
+            int step = direction;
+            for (int attempt = 1; attempt <= columns; attempt++) {
+                int col = (currentCol + step * attempt + columns * 2) % columns;
+                int candidate = currentRow * columns + col;
+                if (isSelectable(candidate)) {
+                    selectedIndex = candidate;
+                    updateSelection();
                     return;
+                }
             }
+            moveToNextSelectable(direction);
+            return;
+        }
 
-            int next = row * columns + col;
+        if (direction == 2 || direction == -2) {
+            int rowStep = direction > 0 ? 1 : -1;
+            for (int rowAttempt = 1; rowAttempt <= rows; rowAttempt++) {
+                int targetRow = (currentRow + rowStep * rowAttempt + rows * 2) % rows;
 
-            if (next < currentButtons.length &&
-                    currentButtons[next] != null &&
-                    currentButtons[next].isEnabled()) {
-                selectedIndex = next;
+                // Prefer the same column; if it is blank/disabled, use the
+                // other enabled item in that row instead.
+                for (int colOffset = 0; colOffset < columns; colOffset++) {
+                    int col = (currentCol + colOffset) % columns;
+                    int candidate = targetRow * columns + col;
+                    if (isSelectable(candidate)) {
+                        selectedIndex = candidate;
+                        updateSelection();
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    private boolean isSelectable(int index) {
+        return currentButtons != null && index >= 0 && index < currentButtons.length
+            && currentButtons[index] != null && currentButtons[index].isVisible()
+            && currentButtons[index].isEnabled();
+    }
+
+    private void moveToNextSelectable(int direction) {
+        if (currentButtons == null || currentButtons.length == 0) return;
+        int step = direction >= 0 ? 1 : -1;
+
+        for (int attempt = 1; attempt <= currentButtons.length; attempt++) {
+            int candidate = (selectedIndex + step * attempt + currentButtons.length)
+                % currentButtons.length;
+            if (isSelectable(candidate)) {
+                selectedIndex = candidate;
                 updateSelection();
                 return;
             }
         }
+    }
+
+    private void requestKeyboardFocus() {
+        SwingUtilities.invokeLater(() -> requestFocusInWindow());
     }
 
     // --------------------------------------------------
@@ -295,6 +324,7 @@ public class BattlePanel extends JPanel {
 
         actions.revalidate();
         actions.repaint();
+        requestKeyboardFocus();
     }
 
     public void showContinueAction(Runnable onContinue) {
@@ -310,6 +340,7 @@ public class BattlePanel extends JPanel {
 
         actions.revalidate();
         actions.repaint();
+        requestKeyboardFocus();
     }
 
     // --------------------------------------------------
@@ -328,11 +359,14 @@ public class BattlePanel extends JPanel {
 
         actions.revalidate();
         actions.repaint();
+        requestKeyboardFocus();
     }
 
     public void setAbilityButton(int index, String text) {
         if (index >= 0 && index < moves.length) {
-            moves[index].setText(text);
+            String label = text == null ? "" : text.trim();
+            moves[index].setText(label);
+            moves[index].setEnabled(!label.isEmpty());
         }
     }
 
@@ -354,9 +388,10 @@ public class BattlePanel extends JPanel {
             IntConsumer onSelect
     ) {
         actions.removeAll();
-        actions.setLayout(new GridLayout(0, 2, 8, 8));
+        actions.setLayout(new GridLayout(2, 2, 8, 8));
 
-        JButton[] buttons = new JButton[party.length + (forced ? 0 : 1)];
+        // Fixed 2x2 layout: unused positions are blank and disabled.
+        JButton[] buttons = new JButton[4];
 
         for (int i = 0; i < party.length; i++) {
             final int index = i;
@@ -381,17 +416,24 @@ public class BattlePanel extends JPanel {
             });
 
             buttons[i] = button;
-            actions.add(button);
         }
 
         if (!forced) {
             JButton back = new JButton("BACK");
             style(back);
-
             back.addActionListener(e -> showMainActions());
+            buttons[Math.min(party.length, buttons.length - 1)] = back;
+        }
 
-            buttons[party.length] = back;
-            actions.add(back);
+        // Add all four slots in a stable order.
+        for (int i = 0; i < buttons.length; i++) {
+            if (buttons[i] == null) {
+                JButton blank = new JButton("");
+                style(blank);
+                blank.setEnabled(false);
+                buttons[i] = blank;
+            }
+            actions.add(buttons[i]);
         }
 
         int firstAvailable = -1;
@@ -406,6 +448,72 @@ public class BattlePanel extends JPanel {
 
         actions.revalidate();
         actions.repaint();
+        requestKeyboardFocus();
+    }
+
+    // --------------------------------------------------
+    // PRE-BATTLE MENU: CHOOSE THE STARTING WILDLING
+    // --------------------------------------------------
+
+    public void showPreBattleSelection(
+            Wildling[] party,
+            PollutionMonster enemy,
+            int pollution,
+            IntConsumer onSelect
+    ) {
+        // Show enemy before the battle starts
+        scene.data(null, enemy, pollution);
+
+        dialogue.setText(
+            "A wild " + enemy.getName() + " appeared!\n"
+            + "Choose your starting Wildling."
+        );
+
+        actions.removeAll();
+        actions.setLayout(new GridLayout(0, 2, 8, 8));
+
+        JButton[] buttons = new JButton[party.length];
+
+        int firstAvailable = -1;
+
+        for (int i = 0; i < party.length; i++) {
+
+            final int index = i;
+            Wildling wildling = party[i];
+
+            JButton button = new JButton(
+                "<html><center>"
+                + wildling.getName()
+                + "<br>Lv. " + wildling.getLevel()
+                + "<br>HP " + wildling.getCurrentHP()
+                + "/" + wildling.getMaxHP()
+                + "</center></html>"
+            );
+
+            style(button);
+            button.setFont(new Font("Monospaced", Font.BOLD, 16));
+
+            button.setEnabled(!wildling.isFainted());
+
+            if (button.isEnabled() && firstAvailable == -1) {
+                firstAvailable = i;
+            }
+
+            button.addActionListener(e -> onSelect.accept(index));
+
+            buttons[i] = button;
+            actions.add(button);
+        }
+
+        enableKeyboardNavigation(
+            buttons,
+            firstAvailable,
+            false
+        );
+
+        actions.revalidate();
+        actions.repaint();
+        requestKeyboardFocus();
     }
 
     // --------------------------------------------------
@@ -504,7 +612,8 @@ public class BattlePanel extends JPanel {
 
         for (JButton button : moves) {
             if (button != null) {
-                button.setEnabled(enabled);
+                button.setEnabled(enabled && button.getText() != null
+                    && !button.getText().trim().isEmpty());
             }
         }
 
@@ -513,6 +622,7 @@ public class BattlePanel extends JPanel {
             fixSelection();
         }
         updateSelection();
+        requestKeyboardFocus();
     }
 
     private class BattleScene extends JPanel {

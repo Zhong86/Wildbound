@@ -31,9 +31,13 @@ public abstract class Entity {
     protected int dirX, dirY;
 
     protected Entity(int tileX, int tileY, String spritePath) {
+        this(tileX, tileY, new SpriteSheet(spritePath, 4, 3)); //  4 directions and 3 frames per dir
+    }
+
+    protected Entity(int tileX, int tileY, SpriteSheet sprites) {
         this.tileX = tileX;
         this.tileY = tileY;
-        this.sprites = new SpriteSheet(spritePath, 4, 3); //  4 directions and 3 frames per dir
+        this.sprites = sprites;
     }
 
     //  calculating movement
@@ -77,6 +81,10 @@ public abstract class Entity {
     public int getTileX() { return tileX; }
     public int getTileY() { return tileY; }
     public boolean isMoving() { return moving; }
+
+    // the tile this entity is stepping into, or the one it stands on when still
+    public int nextTileX() { return moving ? tileX + dirX : tileX; }
+    public int nextTileY() { return moving ? tileY + dirY : tileY; }
 
     public int pixelX() { return tileX * TILE + pixelOffsetX; }
     public int pixelY() { return tileY * TILE + pixelOffsetY; }

@@ -12,11 +12,12 @@ public class BattleSystem {
 
     private final Consumer<Boolean> onEnd;
 
-    private int activeIndex = 0;
+    private int activeIndex = -1;
     private final boolean[] fought;
 
     private boolean over = false;
     private boolean enemyTurn = false;
+    private boolean battleStarted = false;
 
     public BattleSystem(Wildling[] party, PollutionMonster enemy, BattlePanel panel, Consumer<Boolean> onEnd) {
         this.party = party;
@@ -24,32 +25,65 @@ public class BattleSystem {
         this.panel = panel;
         this.onEnd = onEnd;
 
-        while (activeIndex < party.length - 1 && party[activeIndex].isFainted()) {
-            activeIndex++;
-        }
-
         fought = new boolean[party.length];
-        fought[activeIndex] = true;
 
         enemy.scaleHP(Pollution.multiplier());
 
+        // Show the enemy before selecting a Wildling.
+        panel.showPreBattleSelection(
+            party,
+            enemy,
+            Pollution.get(),
+            this::startBattle
+        );
+    }
+
+    public void startBattle(int selectedIndex) {
+
+        if (battleStarted || selectedIndex < 0 || selectedIndex >= party.length) {
+            return;
+        }
+
+        if (party[selectedIndex].isFainted()) {
+            return;
+        }
+
+        activeIndex = selectedIndex;
+        fought[activeIndex] = true;
+        battleStarted = true;
+
         refresh();
 
-        panel.startNewAction("A wild " + enemy.getName() + " appeared!");
-        panel.addMessage("What will " + party[activeIndex].getName() + " do?");
+        panel.showMainActions();
+
+        panel.startNewAction(
+            party[activeIndex].getName() + " enters the battle!"
+        );
+
+        panel.addMessage(
+            "What will " + party[activeIndex].getName() + " do?"
+        );
     }
 
     public Wildling getActiveWildling() {
+        if (activeIndex == -1) {
+            return null;
+        }
+
         return party[activeIndex];
     }
 
     public void useAbility(int index) {
-        if (over || enemyTurn || index < 0 || index >= party[activeIndex].getAbilities().length) {
+        if (!battleStarted || over || enemyTurn || index < 0 || index >= party[activeIndex].getAbilities().length) {
             return;
         }
 
         Wildling active = party[activeIndex];
         Ability ability = active.getAbilities()[index];
+
+        if (ability == null) {
+            return;
+        }
 
         enemyTurn = true;
         panel.setBattleButtonsEnabled(false);
@@ -65,6 +99,7 @@ public class BattleSystem {
     private void playerAttack(Ability ability, Runnable next) {
         Wildling active = party[activeIndex];
         panel.startNewAction(active.getName() + " used " + ability.getName() + "!");
+        playSound(ability.getElement());
 
         // Play the ability animation first, then resolve its damage.
         panel.playAbilityAnimation(ability.getElement(), false, () -> {
@@ -106,7 +141,7 @@ public class BattleSystem {
     }
 
     public void showSwitchMenu() {
-        if (over || enemyTurn) {
+        if (!battleStarted || over || enemyTurn) {
             return;
         }
 
@@ -186,15 +221,20 @@ public class BattleSystem {
             Ability ability = enemy.chooseAbility();
             Wildling active = party[activeIndex];
             panel.startNewAction(enemy.getName() + " used " + ability.getName() + "!");
+            playSound(ability.getElement());
 
             // Enemy ability animation plays over the player's Wildling.
             panel.playAbilityAnimation(ability.getElement(), true, () -> {
                 if (over) return;
 
+                double bossMultiplier = enemy instanceof BossMonster boss
+                    ? boss.getAttackMultiplier()
+                    : 1.0;
+
                 int damage = Math.max(
                     1,
                     (int) Math.round(
-                        ability.getPower() * enemy.getAttack() / 10.0 * Pollution.multiplier()
+                        ability.getPower() * enemy.getAttack() / 10.0 * Pollution.multiplier() * bossMultiplier
                     )
                 );
 
@@ -264,6 +304,7 @@ public class BattleSystem {
             Wildling wildling = party[i];
             if (fought[i] && !wildling.isFainted()) {
 
+                Ability[] before = wildling.getAbilities().clone();
                 int gained = wildling.gainExperience(reward);
 
                 if (gained > 0) {
@@ -279,9 +320,24 @@ public class BattleSystem {
                         + (gained * 10)
                         + "!"
                     );
+
+                    Ability[] after = wildling.getAbilities();
+                    for (int slot = 0; slot < after.length; slot++) {
+                        if (after[slot] != before[slot]) {
+                            panel.addMessage(
+                                wildling.getName() + " learned " + after[slot].getName()
+                                + (before[slot] != null ? " in place of " + before[slot].getName() : "")
+                                + "!"
+                            );
+                        }
+                    }
                 }
             }
         }
+    }
+
+    private void playSound(Element element) {
+        SoundManager.playSFX("/assets/audio/" + element.name().toLowerCase() + ".wav");
     }
 
     private void changePollution(int amount) {
@@ -300,7 +356,7 @@ public class BattleSystem {
 
     private void refresh() {
         panel.setBattleData(
-            party[activeIndex],
+            getActiveWildling(),
             enemy,
             Pollution.get()
         );

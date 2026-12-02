@@ -23,12 +23,18 @@ public class World {
     public static final int BLOCKED=-1,LAND=0,GRASS=1,GATE=2;
 
     private static final int[] START = { 4, 14 };
-    private static final int[][] NPC_SPOTS = { null, { 6, 19 }, { 16, 15 }, { 30, 16 }, null }; // by level
+    private static final int[][] NPC_SPOTS = { null, { 6, 19 }, { 16, 15 }, { 30, 16 }, { 36, 17 } }; // by level
     private static final int[] BOSS = { 38, 16 };
+    public static final int BOSS_SPOT = 9; // the boss's spot index in the save, after the ENEMY_SPOTS
     private static final int[][] ENEMY_SPOTS = {
         { 10, 19 }, { 11, 28 }, { 17, 32 },             // level 1
         { 21, 7 }, { 10, 10 }, { 19, 16 },              // level 2
         { 32, 13 }, { 36, 27 }, { 44, 30 }              // level 3
+    };
+    private static final String[] ENEMY_KINDS = {
+        "toxic", "trash", "smog",
+        "toxic", "toxic", "toxic",
+        "smog", "smog", "toxic"
     };
 
     // map
@@ -45,6 +51,32 @@ public class World {
     public World() {
         loadImages();
         npc = createNpc(1);
+        for (int i = 0; i < ENEMY_SPOTS.length; i++)
+            enemies.add(new Enemy(ENEMY_SPOTS[i][0], ENEMY_SPOTS[i][1], ENEMY_KINDS[i], i));
+        enemies.add(new Enemy(BOSS[0], BOSS[1], "boss", BOSS_SPOT));
+    }
+
+    public void updateEnemies(Entity player) {
+        for (Enemy enemy : enemies)
+            enemy.update(this, player);
+    }
+
+    // counts the tile an enemy is stepping into too, so nothing walks into it mid-step
+    public Enemy enemyAt(int x, int y) {
+        for (Enemy enemy : enemies) {
+            if (enemy.occupies(x, y))
+                return enemy;
+        }
+        return null;
+    }
+
+    public void defeat(Enemy enemy) {
+        enemies.remove(enemy);
+    }
+
+    // used when loading a save, drops every enemy whose spot isn't in the list
+    public void keepEnemies(List<Integer> spots) {
+        enemies.removeIf(enemy -> !spots.contains(enemy.getSpot()));
     }
 
     public boolean consumeNpcMove() {
@@ -101,6 +133,16 @@ public class World {
         }
     }
 
+    public int npcLevel() {
+        return levelAt(npc.getTileX(), npc.getTileY());
+    }
+
+    // used when loading a save, the npc starts at level 1
+    public void placeNpc(int level) {
+        if (level > 1 && level < NPC_SPOTS.length && NPC_SPOTS[level] != null)
+            npc.moveToNext(NPC_SPOTS[level][0], NPC_SPOTS[level][1], level);
+    }
+
     public String interact(Entity who) {
         int x = who.facingX(), y = who.facingY();
 
@@ -148,7 +190,7 @@ public class World {
     }
 
     public int tileAt(int x, int y) {
-        if (npcAt(x, y) != null)
+        if (npcAt(x, y) != null || enemyAt(x, y) != null)
             return BLOCKED;
         return terrainAt(x, y);
     }
@@ -164,7 +206,11 @@ public class World {
         return LEVELS[y][x];
     }
 
-    public void cleanLevel(int n) { cleaned[n] = true; }
+    // a cleaned area has no monsters left in it
+    public void cleanLevel(int n) {
+        cleaned[n] = true;
+        enemies.removeIf(enemy -> levelAt(enemy.getTileX(), enemy.getTileY()) == n);
+    }
 
     public boolean isCleaned(int n) { return cleaned[n]; }
 

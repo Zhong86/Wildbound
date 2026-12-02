@@ -3,6 +3,8 @@ package game.battle;
 
 public class Wildling {
 
+    private static final int MAX_ABILITIES = 4;
+
     private final String name;
     private final Element element;
 
@@ -13,8 +15,11 @@ public class Wildling {
     private int currentHP;
     private int xp;
 
-    private final Ability[] abilities;
+    private final Ability[] abilities = new Ability[MAX_ABILITIES];
     private final String spritePath;
+
+    // Determines which ability slot gets replaced next
+    private int nextAbilitySlot = 0;
 
     public Wildling(
         String name,
@@ -33,8 +38,14 @@ public class Wildling {
         this.currentHP = hp;
         this.attack = attack;
         this.speed = speed;
-        this.abilities = abilities;
         this.spritePath = spritePath;
+
+        // Copy the first four starting abilities
+        for (int i = 0; i < MAX_ABILITIES; i++) {
+            if (abilities != null && i < abilities.length) {
+                this.abilities[i] = abilities[i];
+            }
+        }
     }
 
     public void takeDamage(int damage) {
@@ -76,9 +87,42 @@ public class Wildling {
             );
 
             gained++;
+
+            // Check whether this level unlocks a new ability
+            learnAbility(LevelUpSystem.getNewAbility(this));
         }
 
         return gained;
+    }
+
+    // puts back the progress from a save file
+    public void restore(int level, int maxHP, int currentHP, int xp) {
+        // re-learn the abilities unlocked between the starting level and the saved one
+        for (int l = this.level + 1; l <= level; l++) {
+            learnAbility(LevelUpSystem.getNewAbility(name, l));
+        }
+
+        this.level = level;
+        this.maxHP = maxHP;
+        this.currentHP = Math.max(0, Math.min(maxHP, currentHP));
+        this.xp = xp;
+    }
+
+    // Replaces the oldest ability slot, returns the ability that was replaced (or null)
+    public Ability learnAbility(Ability newAbility) {
+
+        if (newAbility == null) {
+            return null;
+        }
+
+        Ability replacedAbility = abilities[nextAbilitySlot];
+
+        abilities[nextAbilitySlot] = newAbility;
+
+        // Move to the next ability slot, back to the first after the fourth
+        nextAbilitySlot = (nextAbilitySlot + 1) % MAX_ABILITIES;
+
+        return replacedAbility;
     }
 
     public boolean isFainted() {
