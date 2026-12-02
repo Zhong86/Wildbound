@@ -115,9 +115,9 @@ public class Quest {
             case 3 -> new Quest(
                     "Lift the Smog",
                     Map.of(
-                            "defeat_smog_monster", 3,
-                            "defeat_toxic_monster", 2,
-                            "defeat_trash_monster", 1,
+                            "defeat_smog_monster", 1,
+                            //"defeat_toxic_monster", 2,
+                            //"defeat_trash_monster", 1,
                             "pollution_level", 10),
                     "not-taken",
                     "potion:3",
