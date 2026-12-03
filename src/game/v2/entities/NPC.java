@@ -1,4 +1,4 @@
-package game.v2;
+package game.v2.entities;
 
 import java.awt.Graphics2D;
 import java.util.Random;
