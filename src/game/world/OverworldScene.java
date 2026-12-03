@@ -69,6 +69,8 @@ public class OverworldScene implements Scene {
         player.update(world, input);
         world.updateEnemies(player);
 
+
+        /// SAMPE SINI
         if (player.consumeBattleTrigger()) {
             startBattle(Roster.randomEnemy(), null);
             return;

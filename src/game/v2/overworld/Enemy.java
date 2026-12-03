@@ -10,7 +10,6 @@ public class Enemy extends Entity {
 
     private static final String BOSS_SPRITE = "/assets/sprites/abyssal.png";
 
-    private static final String[] KINDS = { "smog", "toxic", "trash" };
 
     private final String kind;
     private final int spot;
@@ -18,9 +17,7 @@ public class Enemy extends Entity {
 
     // utk random movement
     private static final int RANGE = 5;
-    private static final int FRAME_TICKS = 10;
     private static final Random RANDOM = new Random();
-    private int ticks;
     private int waitTicks;
 
     public Enemy(int tileX, int tileY, String kind, int spot) {
@@ -28,7 +25,6 @@ public class Enemy extends Entity {
 
         this.kind = kind;
         this.spot = spot;
-        this.ticks = spot * 4; // so they don't all bob in sync, can use any number
         this.homeX = tileX;
         this.homeY = tileY;
         this.stepFrames = 24; // a bit slower than the player
@@ -39,13 +35,12 @@ public class Enemy extends Entity {
         return 60 + RANDOM.nextInt(120);
     }
 
-    public void update(World world, Entity player) {
+    public void update(Entity player) {
         if(kind.equals("boss")) {
             faceTowards(player);
             return;
         }
 
-        ticks++; 
         advanceStep();
         if(moving) return;
 

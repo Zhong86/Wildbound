@@ -3,14 +3,18 @@ package game.v2.overworld;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import javax.imageio.ImageIO;
 
 import game.Camera;
 import game.GamePanel;
+import game.Input;
 import game.ui.Dialog;
+import game.ui.Menu;
 import game.v2.Pollution;
+import game.v2.SaveGame;
 
 public class World {
 
@@ -30,6 +34,11 @@ public class World {
         { 21, 7 }, { 10, 10 }, { 19, 16 },              // level 2
         { 32, 13 }, { 36, 27 }, { 44, 30 }              // level 3
     };
+    private static final String[] ENEMY_KINDS = {
+        "toxic", "trash", "smog",
+        "toxic", "toxic", "toxic",
+        "smog", "smog", "toxic"
+    };
 
     // map 
     private static final boolean[] cleaned = new boolean[5];
@@ -38,34 +47,76 @@ public class World {
     // entities / interactions
     public static NPC npc;
     public static final List<Enemy> enemies = new ArrayList<>();
-    public final Inventory inventory = new Inventory();
-    public final Wildling[] party = Roster.starterParty();
+    public static Wildling[] party;
     public static int currentLevel = 1;
 
     // UI
-    private final GamePanel game; 
-    private final Player player = new Player(START[0], START[1]);
-    private final Camera camera = new Camera();
-    private final Dialog dialog = new Dialog();
-    private final PollutionBar pollutionBar = new PollutionBar();
+    private static GamePanel game;
+    private static Player player;
+    private static Camera camera;
+    private static Dialog dialog;
+    private static Menu menu;
+    private static final PollutionBar pollutionBar = new PollutionBar();
 
-    // additional 
-    private boolean isMoveNPC = false;
-    private int fadeTimer = 0;
+    // additional
+    private static boolean isMoveNPC = false;
+    private static int fadeTimer = 0;
 
-    public World() {
-        loadImages();
+    private World() {}
+
+    public static void reset(GamePanel panel) {
+        // full reset fornew game
+        game = panel;
+        isMoveNPC = false;
+        fadeTimer = 0;
+        camera = new Camera();
+        dialog = new Dialog();
+        menu = new Menu(dialog, World::save, World::quitToTitle);
+
         Pollution.set(Pollution.START);
+        currentLevel = 1;
+        Arrays.fill(cleaned, false);
+        enemies.clear();
+        Inventory.getItems().clear();
+
+        enemies.clear();
+        for (int i = 0; i < ENEMY_SPOTS.length; i++)
+            enemies.add(new Enemy(ENEMY_SPOTS[i][0], ENEMY_SPOTS[i][1], ENEMY_KINDS[i], i));
         
-        int[] pos = NPC_SPOTS[currentLevel];
-        npc = new NPC(pos[0], pos[1], NPC_SPRITE, Quest.forLevel(currentLevel));
-        //for(int i=0;i<ENEMY_SPOTS.length;i++) {
-        //    enemies.add(new Enemy(ENEMY_SPOTS[0], ENEMY_SPOTS[1], , spot));
-        //}
+        int[] pos = NPC_SPOTS[1];
+        npc = new NPC(pos[0], pos[1], NPC_SPRITE, Quest.forLevel(1));
+        player = new Player(START[0], START[1]);
+        party = Roster.starterParty();
     }
 
-    public boolean load() {
+    public static void update(Input input) {
+        if(dialog.isOpen()) {
+            dialog.update(input);
+            return;
+        }
+
+        if(fadeTimer > 0) return; 
+        if(menu.isOpen()) {
+            menu.update(input);
+            return; 
+        }
+        
+        player.update(input);
+
+        for(Enemy e: enemies) e.update(player);
+    }
+
+    public static boolean load(GamePanel panel) {
+        World.reset(panel);
         return SaveGame.load(player);
+    }
+
+    public static void save() {
+        dialog.open(SaveGame.save(player) ? "Game saved." : "Couldn't save the game.");
+    }
+
+    public static void quitToTitle() {
+        game.switchTo(new TitleScene(game));
     }
 
     // ================= world clean
@@ -84,7 +135,7 @@ public class World {
         npc.moveToNext(pos[0], pos[1], level);
     }
 
-    public String interact(Entity who) {
+    public static String interact(Entity who) {
         int x = who.facingX(), y=who.facingY();
         
         // npc check 
@@ -101,7 +152,7 @@ public class World {
         return null;
     }
 
-    public Quest getActiveQuest() {
+    public static Quest getActiveQuest() {
         if(npc == null) return null; 
 
         String status = npc.quest.status;
@@ -149,7 +200,7 @@ public class World {
     public static void setLevel(int n) { currentLevel = n;}
 
     // awal buat map
-    private void loadImages() {
+    private static void loadImages() {
         for(char[] row: MAP) {
             for(char c: row) {
                 if(cleanImg[c] != null) continue; 
@@ -159,7 +210,7 @@ public class World {
         }
     }
 
-    private String tileName(char c, boolean clean) {
+    private static String tileName(char c, boolean clean) {
         return switch (c) {
             case ',' -> "tall_grass";
             case 'f' -> "grass_flowers";
@@ -175,7 +226,7 @@ public class World {
         };
     }
 
-    private BufferedImage readImage(String path) {
+    private static BufferedImage readImage(String path) {
         try(InputStream in = World.class.getResourceAsStream(path)) {
             if(in == null) throw new IllegalArgumentException("Tile not found in path: " + path);
             return ImageIO.read(in);
@@ -271,4 +322,9 @@ public class World {
         {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
         {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3}
     };
+
+    // runs once when World is first used, has to be below MAP so MAP is already filled
+    static {
+        loadImages();
+    }
 }
