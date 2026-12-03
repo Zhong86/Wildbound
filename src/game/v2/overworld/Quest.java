@@ -1,6 +1,8 @@
-package game.v2;
+package game.v2.overworld;
 
 import java.util.Map;
+
+import game.v2.Pollution;
 
 public class Quest {
 
@@ -26,19 +28,18 @@ public class Quest {
         if (!status.equals("taken") || !tasks.containsKey(task))
             return;
         int[] prev = tasks.get(task);
-        int update = Math.max(prev[0], prev[1] + increment);
-        tasks.put(task, new int[] { prev[0], update });
+        prev[1] = Math.min(prev[0], prev[1] + increment);
         if (isComplete())
             status = "just-finished";
     }
 
     public boolean isComplete() {
         for (Map.Entry<String, int[]> task : tasks.entrySet()) {
-            String key = task.getKey();
-            int[] val = task.getValue();
-            if (!key.equals("pollution_level") && val[0] < val[1])
-                return false;
-            if (val[1] < val[0])
+            int target = task.getValue()[0], current = task.getValue()[1];
+            boolean done = task.getKey().equals("pollution_level")
+                    ? current <= target 
+                    : current >= target; 
+            if (!done)
                 return false;
         }
         return true;
@@ -74,9 +75,9 @@ public class Quest {
                     "Clear the Meadow",
                     Map.of(
                             // "defeat_smog_monster", new int[] {},
-                            "defeat_toxic_monster", new int[] {1,0},
+                            "defeat_toxic_monster", new int[] { 1, 0 },
                             // "defeat_trash_monster", new int[] {1,0},
-                            "pollution_level", new int[] {50, Pollution.get()}),
+                            "pollution_level", new int[] { 50, Pollution.get() }),
                     "not-taken",
                     "potion:5",
                     "Pollution monsters have taken over the meadow.\nCan you drive out three of them?",
@@ -84,10 +85,10 @@ public class Quest {
             case 2 -> new Quest(
                     "Save the River",
                     Map.of(
-                            "defeat_toxic_monster", new int[] {1,0},
+                            "defeat_toxic_monster", new int[] { 1, 0 },
                             // "defeat_smog_monster", new int[] {1,0},
                             // "defeat_trash_monster", new int[] {1,0},
-                            "pollution_level", new int[] {30, Pollution.get()}),
+                            "pollution_level", new int[] { 30, Pollution.get() }),
                     "not-taken",
                     "antidote:2",
                     "Something is leaking into the river.\nThe fish are gone and the water glows green.\nPlease stop the toxic monsters!",
@@ -95,10 +96,10 @@ public class Quest {
             case 3 -> new Quest(
                     "Lift the Smog",
                     Map.of(
-                            "defeat_smog_monster", new int[] {1,0},
-                            "defeat_toxic_monster", new int[] {1,0},
-                            "defeat_trash_monster", new int[] {1,0},
-                            "pollution_level", new int[] {10, Pollution.get()}),
+                            "defeat_smog_monster", new int[] { 1, 0 },
+                            "defeat_toxic_monster", new int[] { 1, 0 },
+                            "defeat_trash_monster", new int[] { 1, 0 },
+                            "pollution_level", new int[] { 10, Pollution.get() }),
                     "not-taken",
                     "potion:3",
                     "Someone keeps burning trash out here.\nThe smog is so thick the trees can't breathe.\nCan you chase the smog monsters away?",
@@ -106,8 +107,8 @@ public class Quest {
             case 4 -> new Quest(
                     "Restore Nature",
                     Map.of(
-                            "defeat_boss_monster", new int[] {1,0},
-                            "pollution_level", new int[] {0,Pollution.get()}),
+                            "defeat_boss_monster", new int[] { 1, 0 },
+                            "pollution_level", new int[] { 0, Pollution.get() }),
                     "not-taken",
                     "game_finished:1",
                     "You have to beat the boss",
@@ -116,4 +117,32 @@ public class Quest {
         };
     }
 
+    // GETTER-SETTERS
+    public String getTitle() {
+        return title;
+    }
+
+    public Map<String, int[]> getTasks() {
+        return tasks;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public String getReward() {
+        return reward;
+    }
+
+    public String getStartDialog() {
+        return startDialog;
+    }
+
+    public String getEndDialog() {
+        return endDialog;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
 }

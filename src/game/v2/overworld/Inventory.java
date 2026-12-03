@@ -1,4 +1,4 @@
-package game.v2;
+package game.v2.overworld;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -16,6 +16,7 @@ public class Inventory {
     }
 
     public String use(String item, Wildling wildling) {
+        if (items.getOrDefault(item, 0) <= 0) return "You don't have any " + item + "!";
         String name = wildling.getName();
         int currHP = wildling.getCurrentHP();
         switch (item) {
@@ -29,6 +30,7 @@ public class Inventory {
                 if(!wildling.isFainted()) return "Cannot use this item on " + name + "!";
                 int heal = (int) (wildling.getMaxHP() * ANTIDOTE_HEAL);
                 wildling.heal(heal);
+                remove(item);
                 return name + " recovered " + heal + " HP!"; 
             }
 
@@ -55,4 +57,8 @@ public class Inventory {
         return sb.toString();
     }
 
+
+    public static Map<String, Integer> getItems() {
+        return items;
+    }
 }

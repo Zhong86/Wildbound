@@ -1,4 +1,4 @@
-package game.v2.entities;
+package game.v2.overworld;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -24,7 +24,8 @@ public class Enemy extends Entity {
     private int waitTicks;
 
     public Enemy(int tileX, int tileY, String kind, int spot) {
-        super(tileX, tileY, "/assets/sprites/" + kind + ".png");
+        super(tileX, tileY, kind.equals("boss") ? BOSS_SPRITE : "/assets/sprites/" + kind + ".png");
+
         this.kind = kind;
         this.spot = spot;
         this.ticks = spot * 4; // so they don't all bob in sync, can use any number
@@ -53,7 +54,7 @@ public class Enemy extends Entity {
 
         int dir = RANDOM.nextInt(4);
         int nextX = tileX + DX[dir], nextY = tileY + DY[dir];
-        if(canWanderTo(nextX, nextY, player)) tryStep(nextX, nextY);
+        if(canWanderTo(nextX, nextY, player)) tryStep(DX[dir], DY[dir]);
         else facing = dir;
     }
 
@@ -86,4 +87,7 @@ public class Enemy extends Entity {
             pixelY() + TILE - bossImg.getHeight(), null
         );
     }
+
+    // Getter-Setters
+    public int getSpot() { return spot; }
 }

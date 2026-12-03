@@ -26,10 +26,6 @@ public class Player extends Entity {
         boolean wasMoving = moving;
         advanceStep();
 
-        if(input.isDown(KeyEvent.VK_1)) {
-            world.npc.finish();
-        }
-
         if(wasMoving && !moving) {
             int curr = world.tileAt(tileX, tileY);
             if(curr == World.GRASS) { 

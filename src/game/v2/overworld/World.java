@@ -1,4 +1,4 @@
-package game.v2;
+package game.v2.overworld;
 
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
@@ -7,20 +7,25 @@ import java.util.List;
 
 import javax.imageio.ImageIO;
 
+import game.Camera;
+import game.GamePanel;
+import game.ui.Dialog;
+import game.v2.Pollution;
+
 public class World {
 
     // assets 
-    private static final int TILE = Entity.TILE; 
-    private static final String NPC_SPRITE = "/assets/sprites/npc.png";
-    private static final String CLEAN = "/assets/tiles/clean/";
-    private static final String POISONED = "/assets/tiles/poisoned/";
+    public static final int TILE = Entity.TILE; 
+    public static final String NPC_SPRITE = "/assets/sprites/npc.png";
+    public static final String CLEAN = "/assets/tiles/clean/";
+    public static final String POISONED = "/assets/tiles/poisoned/";
     public static final int BLOCKED=-1,LAND=0,GRASS=1,GATE=2;
 
     // positions
-    private static final int[] START = { 4, 14 };
-    private static final int[][] NPC_SPOTS = { null, { 6, 19 }, { 16, 15 }, { 30, 16 }, null }; // by level
-    private static final int[] BOSS = { 38, 16 };
-    private static final int[][] ENEMY_SPOTS = {
+    public static final int[] START = { 4, 14 };
+    public static final int[][] NPC_SPOTS = { null, { 6, 19 }, { 16, 15 }, { 30, 16 }, { 36, 17 } }; // by level
+    public static final int[] BOSS = { 38, 16 };
+    public static final int[][] ENEMY_SPOTS = {
         { 10, 19 }, { 11, 28 }, { 17, 32 },             // level 1
         { 21, 7 }, { 10, 10 }, { 19, 16 },              // level 2
         { 32, 13 }, { 36, 27 }, { 44, 30 }              // level 3
@@ -31,17 +36,26 @@ public class World {
     private static final BufferedImage[] cleanImg = new BufferedImage[128], pollutedImg = new BufferedImage[128]; // by tile char
 
     // entities / interactions
-    public NPC npc;
+    public static NPC npc;
     public static final List<Enemy> enemies = new ArrayList<>();
     public final Inventory inventory = new Inventory();
     public final Wildling[] party = Roster.starterParty();
     public static int currentLevel = 1;
 
+    // UI
+    private final GamePanel game; 
+    private final Player player = new Player(START[0], START[1]);
+    private final Camera camera = new Camera();
+    private final Dialog dialog = new Dialog();
+    private final PollutionBar pollutionBar = new PollutionBar();
+
     // additional 
     private boolean isMoveNPC = false;
+    private int fadeTimer = 0;
 
     public World() {
         loadImages();
+        Pollution.set(Pollution.START);
         
         int[] pos = NPC_SPOTS[currentLevel];
         npc = new NPC(pos[0], pos[1], NPC_SPRITE, Quest.forLevel(currentLevel));
@@ -50,8 +64,12 @@ public class World {
         //}
     }
 
+    public boolean load() {
+        return SaveGame.load(player);
+    }
+
     // ================= world clean
-    public void cleanLevel(int n) {
+    public static void cleanLevel(int n) {
         cleaned[n] = true; 
         enemies.removeIf(enemy -> levelAt(enemy.getTileX(), enemy.getTileY()) == n);
 
@@ -59,11 +77,11 @@ public class World {
     }
 
     // ================= NPC based
-    public void moveNpcToNextLevel() {
-        if(++currentLevel >= NPC_SPOTS.length) return; 
+    public static void moveNpcToLevel(int level) {
+        if(level >= NPC_SPOTS.length) return; 
         
-        int[] pos = NPC_SPOTS[currentLevel];
-        npc.moveToNext(pos[0], pos[1], currentLevel);
+        int[] pos = NPC_SPOTS[level];
+        npc.moveToNext(pos[0], pos[1], level);
     }
 
     public String interact(Entity who) {
@@ -91,12 +109,23 @@ public class World {
         return null;
     }
 
+    public static void keepEnemies(List<Integer> spots) {
+        enemies.removeIf(enemy -> !spots.contains(enemy.getSpot()));
+    }
+
     // ==================== CHECKS
     public static int tileAt(int x, int y) {
+        if(npc != null && npc.getTileX() == x && npc.getTileY() == y) return BLOCKED;
         if(enemyAt(x, y) != null) return BLOCKED;
 
         if(x < 0 || y < 0 || x >= MAP[0].length || y >= MAP.length) return BLOCKED;
-        if(gateAt(x, y)) return BLOCKED;
+        if (gateAt(x, y)) return cleaned[currentLevel] ? LAND : GATE;
+
+        return switch (MAP[y][x]) {
+            case 'T', 'R', 'W' -> BLOCKED;
+            case ',' -> GRASS;
+            default -> LAND;
+        };
     }
 
     public static Enemy enemyAt(int x, int y) {
@@ -114,13 +143,18 @@ public class World {
         return (MAP[y][x] >= '1' && MAP[y][x] <= '3') && !cleaned[currentLevel];
     }
 
+    public static boolean isCleaned(int n) { return cleaned[n]; };
+
+    // GETTER-SETTERS
+    public static void setLevel(int n) { currentLevel = n;}
+
     // awal buat map
     private void loadImages() {
         for(char[] row: MAP) {
             for(char c: row) {
                 if(cleanImg[c] != null) continue; 
                 cleanImg[c] = readImage(CLEAN + tileName(c, true) + ".png");
-                pollutedImg[c] = readImage(CLEAN + tileName(c, false) + ".png");
+                pollutedImg[c] = readImage(POISONED + tileName(c, false) + ".png");
             }
         }
     }

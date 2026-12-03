@@ -1,4 +1,4 @@
-package game.v2.entities;
+package game.v2.overworld;
 
 import java.awt.Graphics2D;
 import java.util.Random;
@@ -21,6 +21,10 @@ public class NPC extends Entity {
             {
                     "Cough... the air here stings.",
                     "The heart of the forest is just past the smog."
+            }, 
+            {
+                    "The forest is clean now! Thank you for your help!", 
+                    "It's good to see this place restored as it once was."
             }
     };
 
@@ -62,6 +66,8 @@ public class NPC extends Entity {
         int r = RANDOM.nextInt(DIALOGS[level].length);
         return DIALOGS[level][r];
     }
+
+    public Quest getQuest() { return quest; }
 
     @Override
     public void draw(Graphics2D g) {

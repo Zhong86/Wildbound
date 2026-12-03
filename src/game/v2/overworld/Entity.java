@@ -1,4 +1,4 @@
-package game.v2.entities;
+package game.v2.overworld;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -16,7 +16,7 @@ public abstract class Entity {
     protected final int FRAMES_N = 3;
 
     // rendering sprites
-    protected BufferedImage[][] frames;
+    protected final BufferedImage[][] frames;
 
     protected int tileX, tileY;
     protected int pixelOffsetX, pixelOffsetY;
@@ -40,7 +40,7 @@ public abstract class Entity {
             if (in == null)
                 throw new IllegalArgumentException("Sprite not found on path: " + spritePath);
             BufferedImage sheet = ImageIO.read(in);
-            if (!spritePath.equals("boss")) {
+            if (!spritePath.endsWith("abyssal.png")) {
                 int frameW = sheet.getWidth() / FRAMES_N; // e.g. 48 / 3 = 16
                 int frameH = sheet.getHeight() / DIR_N; // e.g. 80 / 4 = 20
                 frames = new BufferedImage[DIR_N][FRAMES_N];
@@ -51,10 +51,11 @@ public abstract class Entity {
                     }
                 }
             } else {
-                frames[0][0] = sheet.getSubimage(0, 0, sheet.getWidth(), sheet.getHeight());
+                frames = new BufferedImage[1][1];
+                frames[0][0] = sheet;
             }
         } catch (Exception e) {
-            throw new RuntimeException("Failed to load sprite in path: " + spritePath);
+            throw new RuntimeException("Failed to load sprite in path: " + spritePath, e);
         }
     }
 
@@ -121,6 +122,9 @@ public abstract class Entity {
 
     public abstract void draw(Graphics2D g);
 
+    public int getFacing() { return facing; }
+    public void setFacing(int n) { facing = n; }
+
     public int facingX() {
         return tileX + DX[facing];
     }
@@ -149,7 +153,6 @@ public abstract class Entity {
         return tileY * TILE + pixelOffsetY;
     }
 
-
     // to check if entity is moving towards another tile
     public int nextTileX() {
         return moving ? tileX + dirX : tileX;
@@ -157,5 +160,13 @@ public abstract class Entity {
 
     public int nextTileY() {
         return moving ? tileY + dirY : tileY;
+    }
+
+    public void setTileX(int tileX) {
+        this.tileX = tileX;
+    }
+
+    public void setTileY(int tileY) {
+        this.tileY = tileY;
     }
 }
