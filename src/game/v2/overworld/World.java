@@ -1,5 +1,9 @@
 package game.v2.overworld;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.Rectangle;
+import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -11,6 +15,7 @@ import javax.imageio.ImageIO;
 import game.Camera;
 import game.GamePanel;
 import game.Input;
+import game.battle.PollutionMonster;
 import game.ui.Dialog;
 import game.ui.Menu;
 import game.v2.Pollution;
@@ -39,6 +44,7 @@ public class World {
         "toxic", "toxic", "toxic",
         "smog", "smog", "toxic"
     };
+    private static final int POLLUTION_DECREASE = -5;
 
     // map 
     private static final boolean[] cleaned = new boolean[5];
@@ -82,6 +88,7 @@ public class World {
         enemies.clear();
         for (int i = 0; i < ENEMY_SPOTS.length; i++)
             enemies.add(new Enemy(ENEMY_SPOTS[i][0], ENEMY_SPOTS[i][1], ENEMY_KINDS[i], i));
+        enemies.add(new Enemy(BOSS[0], BOSS[1], "boss", 9));
         
         int[] pos = NPC_SPOTS[1];
         npc = new NPC(pos[0], pos[1], NPC_SPRITE, Quest.forLevel(1));
@@ -102,8 +109,58 @@ public class World {
         }
         
         player.update(input);
+        if(player.triggerBattle) {
+            player.triggerBattle = false;
+        }
 
         for(Enemy e: enemies) e.update(player);
+
+        if(!player.isMoving() && input.wasPressed(KeyEvent.VK_E)) {
+            Enemy enemy = World.enemyAt(player.facingX(), player.facingY());
+            if(enemy != null) {
+                enemy.faceTowards(player);
+
+                Quest quest = World.getActiveQuest();
+                if(enemy.getKind().equals("boss") && (quest == null || !quest.tasks.containsKey("defeat_boss_monster"))) {
+                    dialog.open("A huge pollution monster blocks the den.\nTalk to " + npc.NAME + " before you face it.");
+                    return;
+                }
+                startBattle(enemy.toMonster(), enemy);
+                return;
+            }
+            String text = interact(player);
+            if(text != null) dialog.open(text);
+        }
+        if(!player.isMoving() && input.wasPressed(KeyEvent.VK_ESCAPE)) menu.open();
+
+        camera.follow(player.pixelX(), player.pixelY());
+    }
+
+    // BLM MULAI
+    private static void startBattle(PollutionMonster enemy, Enemy source) {
+        
+    }
+
+    private static void endBattle(PollutionMonster enemy, Enemy source, boolean win) {
+        if(win) {
+            Pollution.change(POLLUTION_DECREASE);
+
+            Quest quest = getActiveQuest();
+            if(quest == null) return;
+
+            if(source != null){ 
+                enemies.remove(source);
+                quest.addProgress("defeat_" + enemy. + "_monster", 1);
+            }
+            quest.addProgress("pollution_level", POLLUTION_DECREASE);
+
+            if(quest.isComplete()) {
+                if(currentLevel < 5) cleanLevel(currentLevel++);
+                dialog.open("Area cleaned! Talk to " + npc.NAME + ".");
+            }
+        } else {
+            return;
+        }
     }
 
     public static boolean load(GamePanel panel) {
@@ -117,6 +174,16 @@ public class World {
 
     public static void quitToTitle() {
         game.switchTo(new TitleScene(game));
+    }
+
+    private static String monsterKey(PollutionMonster enemy) {
+        if (enemy.getElement())
+            return "boss";
+        return switch (enemy.getElement()) {
+            case TOXIC -> "toxic";
+            case SMOG -> "smog";
+            default -> "trash";
+        };
     }
 
     // ================= world clean
@@ -142,6 +209,10 @@ public class World {
         if(npc.getTileX() == x && npc.getTileY() == y) {
             npc.faceTowards(who);
             String text = npc.talk(currentLevel);
+            if(npc.quest != null && npc.quest.status.equals("done")) {
+                npc.quest.giveReward();
+                isMoveNPC = true;
+            }
             return text;
         }
 
@@ -191,13 +262,76 @@ public class World {
     }
 
     public static boolean gateAt(int x, int y) {
-        return (MAP[y][x] >= '1' && MAP[y][x] <= '3') && !cleaned[currentLevel];
+        return (MAP[y][x] >= '1' && MAP[y][x] <= '3') && !cleaned[MAP[y][x] - '0'];
     }
 
     public static boolean isCleaned(int n) { return cleaned[n]; };
 
     // GETTER-SETTERS
+    public static int getPixelWidth() { return MAP[0].length * TILE; }
+    public static int getPixelHeight() { return MAP.length * TILE; }
     public static void setLevel(int n) { currentLevel = n;}
+
+    private static void fadeAndMoveNpc(Graphics2D g) {
+        if (fadeTimer == 0 && !dialog.isOpen() && isMoveNPC) {
+            isMoveNPC = false;
+            fadeTimer = 40;
+        }
+        if (fadeTimer == 0)
+            return;
+
+        fadeTimer--;
+        if (fadeTimer == 20) {
+            // increases the level
+            moveNpcToLevel(currentLevel);
+        }
+
+        int alpha = 255 * (20 - Math.abs(fadeTimer - 20)) / 20;
+        g.setColor(new Color(0, 0, 0, alpha));
+        g.fillRect(0, 0, GamePanel.WIDTH, GamePanel.HEIGHT);
+    }
+
+    // ========= DRAW
+    private static void drawMap(Graphics2D g) {
+        Rectangle view = g.getClipBounds();
+        int firstX = 0, firstY=0, lastX=MAP[0].length-1, lastY=MAP.length-1;
+
+        if(view != null) {
+            firstX = Math.max(0, view.x/TILE);
+            firstY = Math.max(0, view.y/TILE);
+            lastX = Math.min(lastX, (view.x+view.width)/TILE);
+            lastY = Math.min(lastY, (view.y+view.height)/TILE);
+        }
+
+        for (int y = firstY; y <= lastY; y++) {
+            for (int x = firstX; x <= lastX; x++) {
+                char c = MAP[y][x];
+                int gate = gateAt(x, y) ? c - '0' : 0;
+                int owner = gate != 0 ? gate : LEVELS[y][x]; 
+                g.drawImage(cleaned[owner] ? cleanImg[c] : pollutedImg[c], x * TILE, y * TILE, null);
+            }
+        }
+    }
+
+    private static void drawWorld(Graphics2D g) {
+        drawMap(g);
+        npc.draw(g);
+        for (Enemy enemy : enemies)
+            enemy.draw(g);
+    }
+
+    public static void draw(Graphics2D g) {
+        Graphics2D worldG = (Graphics2D) g.create();
+        worldG.translate(-camera.getX(), -camera.getY());
+        drawWorld(worldG);
+        player.draw(worldG);
+        worldG.dispose();
+
+        pollutionBar.draw(g);
+        menu.draw(g);
+        dialog.draw(g);
+        fadeAndMoveNpc(g);
+    }
 
     // awal buat map
     private static void loadImages() {
@@ -323,7 +457,6 @@ public class World {
         {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3}
     };
 
-    // runs once when World is first used, has to be below MAP so MAP is already filled
     static {
         loadImages();
     }

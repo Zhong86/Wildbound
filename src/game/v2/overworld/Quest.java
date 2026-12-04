@@ -46,7 +46,7 @@ public class Quest {
     }
 
     public void giveReward() {
-        String[] parts = reward.split("_");
+        String[] parts = reward.split(":");
         Inventory.add(parts[0], Integer.parseInt(parts[1]));
     }
 

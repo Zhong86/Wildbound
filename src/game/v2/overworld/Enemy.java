@@ -85,4 +85,5 @@ public class Enemy extends Entity {
 
     // Getter-Setters
     public int getSpot() { return spot; }
+    public String getKind() { return kind; }
 }

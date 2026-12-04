@@ -9,7 +9,7 @@ public class Player extends Entity {
 
     private static final String FRAMES_PATH = "/assets/sprites/character.png";
 
-    private boolean triggerBattle = false;
+    public boolean triggerBattle = false;
 
     public Player(int tileX, int tileY) {
         super(tileX, tileY, FRAMES_PATH);

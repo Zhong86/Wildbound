@@ -10,7 +10,6 @@ import game.Input;
 import game.Scene;
 import game.TitleScene;
 import game.battle.Battle;
-import game.battle.BossMonster;
 import game.battle.Pollution;
 import game.battle.PollutionMonster;
 import game.battle.Roster;
