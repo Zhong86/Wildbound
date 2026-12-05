@@ -1,7 +1,7 @@
 package game;
 
-import game.v2.overworld.World;
-import game.world.Entity;
+import game.overworld.World;
+import game.overworld.Entity;
 
 public class Camera {
 

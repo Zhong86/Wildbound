@@ -6,11 +6,10 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 
-import game.world.OverworldScene;
-import game.world.SaveGame;
-import game.world.World;
+import game.Input;
+import game.overworld.World;
 
-public class TitleScene implements Scene {
+public class TitleScene {
 
     private static final String[] OPTIONS = { "Continue", "New Game", "Quit" };
     private static final int CONTINUE = 0, NEW_GAME = 1;
@@ -28,7 +27,6 @@ public class TitleScene implements Scene {
     private static final int MENU_X = (GamePanel.WIDTH - MENU_W) / 2, MENU_Y = 92;
 
     private final GamePanel game;
-    private final World backdrop = new World(); // the map slowly scrolls behind the title
     private final boolean hasSave = SaveGame.exists();
 
     private int cursor;
@@ -40,7 +38,6 @@ public class TitleScene implements Scene {
         cursor = hasSave ? CONTINUE : NEW_GAME;
     }
 
-    @Override
     public void update(Input in) {
         ticks++;
 
@@ -54,11 +51,13 @@ public class TitleScene implements Scene {
 
         switch (cursor) {
             case CONTINUE -> {
-                OverworldScene scene = new OverworldScene(game);
-                if (scene.load()) game.switchTo(scene);
+                if(World.load(game)) game.showWorld(); 
                 else message = "Couldn't read the save file.";
             }
-            case NEW_GAME -> game.switchTo(new OverworldScene(game));
+            case NEW_GAME ->  {
+                World.reset(game); 
+                game.showWorld();
+            }
             default -> System.exit(0);
         }
     }
@@ -72,7 +71,6 @@ public class TitleScene implements Scene {
         return next;
     }
 
-    @Override
     public void draw(Graphics2D g) {
         drawBackdrop(g);
 
@@ -111,13 +109,13 @@ public class TitleScene implements Scene {
     }
 
     private void drawBackdrop(Graphics2D g) {
-        int maxX = backdrop.getPixelWidth() - GamePanel.WIDTH;
+        int maxX = World.getPixelWidth() - GamePanel.WIDTH;
         int camX = (int) ((1 - Math.cos(ticks / 900.0)) / 2 * maxX);
-        int camY = backdrop.getPixelHeight() / 3;
+        int camY = World.getPixelHeight() / 3;
 
         Graphics2D worldG = (Graphics2D) g.create();
         worldG.translate(-camX, -camY);
-        backdrop.draw(worldG);
+        World.drawMap(worldG);
         worldG.dispose();
 
         g.setColor(SHADE);

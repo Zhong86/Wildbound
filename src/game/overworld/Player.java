@@ -1,4 +1,4 @@
-package game.v2.overworld;
+package game.overworld;
 
 import java.awt.Graphics2D;
 import java.awt.event.KeyEvent;

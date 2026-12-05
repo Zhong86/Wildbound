@@ -1,12 +1,11 @@
 package game.battle;
 
-
 public class Wildling {
 
-    private static final int MAX_ABILITIES = 4;
+    private final int MAX_ABILITIES = 4;
 
     private final String name;
-    private final Element element;
+    private final String element;
 
     private int level;
     private int maxHP;
@@ -18,29 +17,19 @@ public class Wildling {
     private final Ability[] abilities = new Ability[MAX_ABILITIES];
     private final String spritePath;
 
-    // Determines which ability slot gets replaced next
     private int nextAbilitySlot = 0;
 
-    public Wildling(
-        String name,
-        Element element,
-        int level,
-        int hp,
-        int attack,
-        int speed,
-        Ability[] abilities,
-        String spritePath
-    ) {
+    public Wildling(String name, String element, int level, int maxHP, int attack, int speed, String spritePath,
+            Ability[] abilities) {
         this.name = name;
         this.element = element;
         this.level = level;
-        this.maxHP = hp;
-        this.currentHP = hp;
+        this.maxHP = maxHP;
+        this.currentHP = maxHP;
         this.attack = attack;
         this.speed = speed;
         this.spritePath = spritePath;
 
-        // Copy the first four starting abilities
         for (int i = 0; i < MAX_ABILITIES; i++) {
             if (abilities != null && i < abilities.length) {
                 this.abilities[i] = abilities[i];
@@ -50,16 +39,14 @@ public class Wildling {
 
     public void takeDamage(int damage) {
         currentHP = Math.max(
-            0,
-            currentHP - Math.max(0, damage)
-        );
+                0,
+                currentHP - Math.max(0, damage));
     }
 
     public void heal(int amount) {
         currentHP = Math.min(
-            maxHP,
-            currentHP + Math.max(0, amount)
-        );
+                maxHP,
+                currentHP + Math.max(0, amount));
     }
 
     public int getXPToNextLevel() {
@@ -70,7 +57,7 @@ public class Wildling {
         return xp;
     }
 
-    public int gainExperience(int amount) {
+   public int gainExperience(int amount) {
         xp += Math.max(0, amount);
 
         int gained = 0;
@@ -82,58 +69,107 @@ public class Wildling {
             maxHP += 10;
 
             currentHP = Math.min(
-                maxHP,
-                currentHP + 10
-            );
+                    maxHP,
+                    currentHP + 10);
 
             gained++;
 
             // Check whether this level unlocks a new ability
-            learnAbility(LevelUpSystem.getNewAbility(this));
+            learnAbility(getNewAbility(level));
         }
 
         return gained;
     }
 
-    // puts back the progress from a save file
+    // load
     public void restore(int level, int maxHP, int currentHP, int xp) {
-        // re-learn the abilities unlocked between the starting level and the saved one
-        for (int l = this.level + 1; l <= level; l++) {
-            learnAbility(LevelUpSystem.getNewAbility(name, l));
+        for (int i = this.level+1; i < level; i++) {
+            learnAbility(getNewAbility(i));
         }
 
-        this.level = level;
-        this.maxHP = maxHP;
+        this.level = level; 
+        this.maxHP = maxHP; 
         this.currentHP = Math.max(0, Math.min(maxHP, currentHP));
         this.xp = xp;
     }
 
-    // Replaces the oldest ability slot, returns the ability that was replaced (or null)
-    public Ability learnAbility(Ability newAbility) {
-
-        if (newAbility == null) {
-            return null;
-        }
-
-        Ability replacedAbility = abilities[nextAbilitySlot];
+    private void learnAbility(Ability newAbility) {
+        if(newAbility == null) return; 
 
         abilities[nextAbilitySlot] = newAbility;
-
-        // Move to the next ability slot, back to the first after the fourth
         nextAbilitySlot = (nextAbilitySlot + 1) % MAX_ABILITIES;
-
-        return replacedAbility;
     }
 
     public boolean isFainted() {
         return currentHP <= 0;
     }
 
+    // LEVELUP SKILLS
+    private Ability getNewAbility(int newLevel) {
+        if (name.equals("Embercub")) {
+
+            if (newLevel == 7) {
+                return new Ability(
+                    "Flame Tornado",
+                    "fire",
+                    45, false
+                );
+            }
+
+            if (newLevel == 10) {
+                return new Ability(
+                    "Inferno Strike",
+                    "fire",
+                    60, false
+                );
+            }
+        }
+
+        if (name.equals("Aquaffin")) {
+
+            if (newLevel == 7) {
+                return new Ability(
+                    "Tidal Wave",
+                    "water",
+                    45, false
+                );
+            }
+
+            if (newLevel == 10) {
+                return new Ability(
+                    "Ocean Burst",
+                    "water",
+                    60, false
+                );
+            }
+        }
+        if (name.equals("Natureling")) {
+
+            if (newLevel == 7) {
+                return new Ability(
+                    "Thorn Storm",
+                    "nature",
+                    45, false
+                );
+            }
+
+            if (newLevel == 10) {
+                return new Ability(
+                    "Forest Wrath",
+                    "nature",
+                    60, false
+                );
+            }
+        }
+        return null;
+    }
+
+    // GETTER
     public String getName() {
         return name;
     }
 
-    public Element getElement() {
+    public String getElement() {
         return element;
     }
 
@@ -145,16 +181,20 @@ public class Wildling {
         return maxHP;
     }
 
-    public int getCurrentHP() {
-        return currentHP;
-    }
-
     public int getAttack() {
         return attack;
     }
 
     public int getSpeed() {
         return speed;
+    }
+
+    public int getCurrentHP() {
+        return currentHP;
+    }
+
+    public int getXp() {
+        return xp;
     }
 
     public Ability[] getAbilities() {

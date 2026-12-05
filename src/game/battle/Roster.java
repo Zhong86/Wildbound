@@ -3,74 +3,73 @@ package game.battle;
 import java.util.Random;
 
 public class Roster {
-
     private static final Random RANDOM = new Random();
 
     public static Wildling[] starterParty() {
         Ability[] fire = {
-            new Ability("Flame Claw", Element.FIRE, 25),
-            new Ability("Fireball", Element.FIRE, 30),
-            new Ability("Blazing Dash", Element.FIRE, 20),
-            new Ability("Inferno Burst", Element.FIRE, 40)
+            new Ability("Flame Claw", "fire", 25, false),
+            new Ability("Fireball", "fire", 30, false),
+            new Ability("Blazing Dash", "fire", 20, false),
+            new Ability("Inferno Burst", "fire", 40, false)
         };
 
         Ability[] water = {
-            new Ability("Water Splash", Element.WATER, 20),
-            new Ability("Aqua Shot", Element.WATER, 30),
-            new Ability("Wave Crash", Element.WATER, 35),
-            new Ability("Hydro Blast", Element.WATER, 40)
+            new Ability("Water Splash", "water", 20, false),
+            new Ability("Aqua Shot", "water", 30, false),
+            new Ability("Wave Crash", "water", 35, false),
+            new Ability("Hydro Blast", "water", 40, false)
         };
 
         Ability[] nature = {
-            new Ability("Leaf Strike", Element.NATURE, 25),
-            new Ability("Vine Whip", Element.NATURE, 30),
-            new Ability("Nature Pulse", Element.NATURE, 35),
-            new Ability("Forest Burst", Element.NATURE, 40)
+            new Ability("Leaf Strike", "nature", 25, false),
+            new Ability("Vine Whip", "nature", 30, false),
+            new Ability("Nature Pulse", "nature", 35, false),
+            new Ability("Forest Burst", "nature", 40, false)
         };
 
         return new Wildling[] {
-            new Wildling("Embercub", Element.FIRE, 5, 120, 12, 11, fire, "/assets/battle/embercub_back.png"),
-            new Wildling("Aquaffin", Element.WATER, 5, 120, 10, 10, water, "/assets/battle/aquaffin_back.png"),
-            new Wildling("Natureling", Element.NATURE, 5, 120, 9, 13, nature, "/assets/battle/nature_back.png")
+            new Wildling("Embercub", "fire", 5, 120, 12, 11, "/assets/battle/embercub_back.png", fire),
+            new Wildling("Aquaffin", "water", 5, 120, 10, 10, "/assets/battle/aquaffin_back.png", water),
+            new Wildling("Natureling", "nature", 5, 120, 9, 13, "/assets/battle/nature_back.png", nature)
         };
     }
 
     public static PollutionMonster trash() {
         Ability[] trash = {
-            new Ability("Trash Throw", Element.TRASH, 20, true),
-            new Ability("Garbage Slam", Element.TRASH, 25),
-            new Ability("Waste Explosion", Element.TOXIC, 30, true),
-            new Ability("Plastic Barrage", Element.TRASH, 22, true)
+            new Ability("Trash Throw", "trash", 20, true),
+            new Ability("Garbage Slam", "trash", 25, false),
+            new Ability("Waste Explosion", "toxic", 30, true),
+            new Ability("Plastic Barrage", "trash", 22, true)
         };
-        return new PollutionMonster("Trash", Element.TRASH, 5, 50, 9, 6, trash, "/assets/battle/trash_front.png", 120);
+        return new PollutionMonster("Trash", "trash", 5, 50, 9, 6, 120, trash, "/assets/battle/trash_front.png");
     }
 
     public static PollutionMonster toxic() {
         Ability[] toxic = {
-            new Ability("Poison Blast", Element.TOXIC, 25, true),
-            new Ability("Acid Spray", Element.TOXIC, 30, true),
-            new Ability("Venom Strike", Element.TOXIC, 35, true),
-            new Ability("Toxic Explosion", Element.TOXIC, 40, true)
+            new Ability("Poison Blast", "toxic", 25, true),
+            new Ability("Acid Spray", "toxic", 30, true),
+            new Ability("Venom Strike", "toxic", 35, true),
+            new Ability("Toxic Explosion", "toxic", 40, true)
         };
-        return new PollutionMonster("Toxic Slime", Element.TOXIC, 5, 50, 10, 10, toxic, "/assets/battle/toxic_front.png", 120);
+        return new PollutionMonster("Toxic Slime", "toxic", 5, 50, 10, 10, 120, toxic, "/assets/battle/toxic_front.png");
     }
 
     public static PollutionMonster smog() {
         Ability[] smog = {
-            new Ability("Smoke Cloud", Element.SMOG, 20, true),
-            new Ability("Dark Haze", Element.SMOG, 25, true),
-            new Ability("Pollution Wave", Element.SMOG, 30, true),
-            new Ability("Smog Burst", Element.SMOG, 40, true)
+            new Ability("Smoke Cloud", "smog", 20, true),
+            new Ability("Dark Haze", "smog", 25, true),
+            new Ability("Pollution Wave", "smog", 30, true),
+            new Ability("Smog Burst", "smog", 40, true)
         };
-        return new PollutionMonster("Smog Beast", Element.SMOG, 5, 50, 11, 14, smog, "/assets/battle/smog_front.png", 120);
+        return new PollutionMonster("Smog Beast", "smog", 5, 50, 11, 14, 120, smog, "/assets/battle/smog_front.png");
     }
 
     public static PollutionMonster boss() {
         Ability[] abyssal = {
-            new Ability("Toxic Blast", Element.TOXIC, 60, true),
-            new Ability("Pollution Wave", Element.TOXIC, 50, true),
-            new Ability("Dark Smog", Element.SMOG, 45),
-            new Ability("Abyssal Strike", Element.TOXIC, 75)
+            new Ability("Toxic Blast", "toxic", 60, true),
+            new Ability("Pollution Wave", "toxic", 50, true),
+            new Ability("Dark Smog", "smog", 45, true),
+            new Ability("Abyssal Strike", "toxic", 75, true)
         };
         return new BossMonster(abyssal, "/assets/battle/abyssal_front.png");
     }

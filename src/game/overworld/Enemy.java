@@ -1,10 +1,11 @@
-package game.v2.overworld;
+package game.overworld;
 
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.Random;
 
 import game.battle.PollutionMonster;
+import game.battle.Roster;
 
 public class Enemy extends Entity {
 

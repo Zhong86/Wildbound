@@ -1,11 +1,11 @@
-package game.v2.overworld;
+package game.overworld;
 
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 
-import game.v2.Pollution;
+import game.Pollution;
 
 public class PollutionBar {
     private static final Font FONT = new Font(Font.MONOSPACED, Font.BOLD, 8);

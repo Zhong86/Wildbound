@@ -1,4 +1,4 @@
-package game.v2;
+package game;
 
 public class Pollution {
     public static final int START = 70;

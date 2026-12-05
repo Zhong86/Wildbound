@@ -1,4 +1,4 @@
-package game.v2;
+package game;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -10,11 +10,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
-import game.v2.overworld.Enemy;
-import game.v2.overworld.Inventory;
-import game.v2.overworld.Player;
-import game.v2.overworld.Quest;
-import game.v2.overworld.World;
+import game.overworld.Enemy;
+import game.overworld.Inventory;
+import game.overworld.Player;
+import game.overworld.Quest;
+import game.overworld.World;
 
 public class SaveGame {
 
@@ -142,5 +142,9 @@ public class SaveGame {
         if (value == null)
             throw new IllegalStateException("Save is missing " + key);
         return Integer.parseInt(value.trim());
+    }
+
+    public static boolean exists() {
+        return Files.exists(FILE);
     }
 }

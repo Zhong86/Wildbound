@@ -1,28 +1,24 @@
 package game.battle;
 
 public class Ability {
-
-    private final String name;
-    private final Element element;
-    private final int power;
+    
+    private final String name; 
+    private final String element; // FIRE, WATER, NATURE, TRASH, TOXIC, SMOG
+    private final int power; 
     private final boolean pollutionAttack;
 
-    public Ability(String name, Element element, int power) {
-        this(name, element, power, false);
-    }
-
-    public Ability(String name, Element element, int power, boolean pollutionAttack) {
+    public Ability(String name, String element, int power, boolean pollutionAtk) {
         this.name = name;
-        this.element = element;
+        this.element = element.toLowerCase();
         this.power = power;
-        this.pollutionAttack = pollutionAttack;
+        this.pollutionAttack = pollutionAtk;
     }
 
     public String getName() {
         return name;
     }
 
-    public Element getElement() {
+    public String getElement() {
         return element;
     }
 

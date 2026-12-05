@@ -1,4 +1,4 @@
-package game.v2.overworld;
+package game.overworld;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -17,11 +17,12 @@ import game.GamePanel;
 import game.Input;
 import game.battle.Battle;
 import game.battle.Roster;
-import game.ui.Dialog;
-import game.ui.Menu;
-import game.v2.Pollution;
-import game.v2.SaveGame;
-import game.v2.battle.PollutionMonster;
+import game.Dialog;
+import game.Menu;
+import game.Pollution;
+import game.SaveGame;
+import game.battle.PollutionMonster;
+import game.battle.Wildling;
 
 public class World {
 
@@ -141,7 +142,7 @@ public class World {
     }
 
     private static void startBattle(PollutionMonster enemy, Enemy source) {
-        Battle battle = new Battle();
+        Battle battle = new Battle(party, enemy);
         game.showOverlay(battle.getPanel());
     }
 
@@ -178,15 +179,15 @@ public class World {
     }
 
     public static void quitToTitle() {
-        game.switchTo(new TitleScene(game));
+        game.showTitle();
     }
 
     private static String monsterKey(PollutionMonster enemy) {
         if (enemy.getName().equals("boss"))
             return "boss";
         return switch (enemy.getElement()) {
-            case TOXIC -> "toxic";
-            case SMOG -> "smog";
+            case "toxic" -> "toxic";
+            case "smog" -> "smog";
             default -> "trash";
         };
     }
@@ -297,7 +298,7 @@ public class World {
     }
 
     // ========= DRAW
-    private static void drawMap(Graphics2D g) {
+    public static void drawMap(Graphics2D g) {
         Rectangle view = g.getClipBounds();
         int firstX = 0, firstY=0, lastX=MAP[0].length-1, lastY=MAP.length-1;
 

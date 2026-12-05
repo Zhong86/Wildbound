@@ -1,4 +1,4 @@
-package game.ui;
+package game;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -8,12 +8,10 @@ import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-import game.GamePanel;
-import game.Input;
 import game.battle.Wildling;
-import game.world.Inventory;
-import game.world.Quest;
-import game.world.World;
+import game.overworld.Inventory;
+import game.overworld.Quest;
+import game.overworld.World;
 
 public class Menu {
 
@@ -38,7 +36,6 @@ public class Menu {
     private static final int SUB_W = MAIN_X - MARGIN * 2;
     private static final int SUB_H = GamePanel.HEIGHT - MARGIN * 2;
 
-    private final World world; 
     private final Dialog dialog;
     private final Runnable onSave;
     private final Runnable onQuit;
@@ -50,8 +47,7 @@ public class Menu {
     private int itemCursor;
     private int actionCursor;
 
-    public Menu(World world, Dialog dialog, Runnable onSave, Runnable onQuit) {
-        this.world = world;
+    public Menu(Dialog dialog, Runnable onSave, Runnable onQuit) {
         this.dialog = dialog;
         this.onSave = onSave;
         this.onQuit = onQuit;
@@ -80,7 +76,7 @@ public class Menu {
                 else if (confirm) choose();
             }
             case PARTY -> {
-                int size = world.party.length;
+                int size = World.party.length;
                 if (up) partyCursor = (partyCursor + size - 1) % size;
                 if (down) partyCursor = (partyCursor + 1) % size;
                 if (back) screen = Screen.MAIN;
@@ -93,7 +89,7 @@ public class Menu {
                 if (up || down) actionCursor = 1 - actionCursor;
                 if (back) screen = Screen.PARTY;
                 else if (confirm && actionCursor == 1) screen = Screen.STATS;
-                else if (confirm && world.inventory.isEmpty()) dialog.open("You don't have any items.");
+                else if (confirm && Inventory.isEmpty()) dialog.open("You don't have any items.");
                 else if (confirm) {
                     screen = Screen.USE_ITEM;
                     itemCursor = 0;
@@ -108,7 +104,7 @@ public class Menu {
                 if (down) itemCursor = (itemCursor + 1) % items.size();
                 if (back) screen = Screen.PARTY_ACTION;
                 else if (confirm) {
-                    dialog.open(world.inventory.use(items.get(itemCursor), world.party[partyCursor]));
+                    dialog.open(Inventory.use(items.get(itemCursor), World.party[partyCursor]));
                     screen = Screen.PARTY;
                 }
             }
@@ -135,11 +131,10 @@ public class Menu {
                 partyCursor = 0;
             }
             case 1 -> {
-                Inventory inventory = world.inventory;
-                dialog.open(inventory.isEmpty() ? "You don't have anything on you right now." : inventory.summary());
+                dialog.open(Inventory.isEmpty() ? "You don't have anything on you right now." : Inventory.summary());
             }
             case 2 -> {
-                Quest quest = world.getActiveQuest();
+                Quest quest = World.getActiveQuest();
                 dialog.open(quest == null ? "You don't have a quest right now. Go talk to Bob!" : quest.summary());
             }
             case 3 -> {
@@ -179,8 +174,8 @@ public class Menu {
 
     private void drawParty(Graphics2D d) {
         int y = subPanel(d, "Party");
-        for (int i = 0; i < world.party.length; i++) {
-            Wildling wildling = world.party[i];
+        for (int i = 0; i < World.party.length; i++) {
+            Wildling wildling = World.party[i];
             Color color = wildling.isFainted() ? FADED : INK;
             text(d, wildling.getName() + " Lv" + wildling.getLevel(), SUB_X + 16, y, color);
             rightText(d, "HP " + wildling.getCurrentHP() + "/" + wildling.getMaxHP(), y, color);
@@ -207,7 +202,7 @@ public class Menu {
                 return;
             }
             case STATS -> {
-                drawStats(d, world.party[partyCursor], y);
+                drawStats(d, World.party[partyCursor], y);
                 return;
             }
             default -> { }
@@ -219,7 +214,7 @@ public class Menu {
         for (int i = 0; i < items.size(); i++) {
             String item = items.get(i);
             text(d, label(item), SUB_X + 16, y, INK);
-            rightText(d, "x" + world.inventory.getItems().get(item), y, INK);
+            rightText(d, "x" + Inventory.getItems().get(item), y, INK);
             if (i == itemCursor) arrow(d, SUB_X + PADDING, y);
             y += LINE_HEIGHT;
         }
@@ -233,7 +228,7 @@ public class Menu {
             { "Speed", "" + w.getSpeed() },
             { "EXP", w.getExperience() + "/" + w.getXPToNextLevel() }
         };
-        text(d, w.getName() + " (" + label(w.getElement().name().toLowerCase()) + ")", SUB_X + PADDING, y, INK);
+        text(d, w.getName() + " (" + label(w.getElement()) + ")", SUB_X + PADDING, y, INK);
         y += LINE_HEIGHT;
         for (String[] row : rows) {
             text(d, row[0], SUB_X + 16, y, INK);
@@ -243,7 +238,7 @@ public class Menu {
     }
 
     private List<String> itemNames() {
-        return new ArrayList<>(world.inventory.getItems().keySet());
+        return new ArrayList<>(Inventory.getItems().keySet());
     }
 
     private void drawQuit(Graphics2D d) {

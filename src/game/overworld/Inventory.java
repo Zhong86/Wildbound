@@ -1,4 +1,4 @@
-package game.v2.overworld;
+package game.overworld;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -7,15 +7,17 @@ import game.battle.Wildling;
 
 public class Inventory {
 
-    private final int POTION_HEAL = 50;
-    private final double ANTIDOTE_HEAL = 0.5;
+    private static final int POTION_HEAL = 50;
+    private static final double ANTIDOTE_HEAL = 0.5;
     private static final Map<String, Integer> items = new HashMap<>();
     
+    public static boolean isEmpty() { return items.isEmpty(); }
+
     public static void add(String key, int val) {
         items.merge(key, val, Integer::sum);
     }
 
-    public String use(String item, Wildling wildling) {
+    public static String use(String item, Wildling wildling) {
         if (items.getOrDefault(item, 0) <= 0) return "You don't have any " + item + "!";
         String name = wildling.getName();
         int currHP = wildling.getCurrentHP();
@@ -40,13 +42,13 @@ public class Inventory {
         }
     }
 
-    public void remove(String key) {
+    public static void remove(String key) {
         if(!items.containsKey(key)) return; 
         int newVal = Math.max(0, items.get(key)-1);
         items.put(key, newVal);
     }
 
-    public String summary() {
+    public static String summary() {
         StringBuilder sb = new StringBuilder();
         boolean first = true; 
         for (Map.Entry<String, Integer> item : items.entrySet()) {

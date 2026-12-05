@@ -1,4 +1,4 @@
-package game.v2;
+package game;
 
 
 import javax.sound.sampled.*;

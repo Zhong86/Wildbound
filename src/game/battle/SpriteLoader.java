@@ -1,12 +1,12 @@
 package game.battle;
 
-
-import javax.imageio.ImageIO;
 import java.awt.Image;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
+
+import javax.imageio.ImageIO;
 
 public class SpriteLoader {
 
@@ -41,4 +41,5 @@ public class SpriteLoader {
             return null;
         }
     }
+
 }

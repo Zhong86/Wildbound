@@ -14,19 +14,20 @@ import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
+import game.Input;
+import game.overworld.World;
 
 public class GamePanel extends JPanel {
-    
+
     private static final int FPS = 60;
-    public static final int SCALE = 4; 
-    public static final int WIDTH=320, HEIGHT=180; 
+    public static final int SCALE = 4;
+    public static final int WIDTH = 320, HEIGHT = 180;
 
-    private final Input input; 
-    private final Timer timer; 
+    private final Input input;
+    private final Timer timer;
 
-    private Scene scene;
+    private TitleScene title;
     private JComponent overlay; // a Swing screen (e.g. battle) shown in place of the game
-
 
     public GamePanel() {
         setPreferredSize(new Dimension(WIDTH * SCALE, HEIGHT * SCALE));
@@ -37,13 +38,16 @@ public class GamePanel extends JPanel {
         addKeyListener(input); // handle keyboard input with our custom Input
         setFocusTraversalKeysEnabled(false);
         addFocusListener(new FocusAdapter() {
-            @Override public void focusLost(FocusEvent e) { input.releaseAll(); }
+            @Override
+            public void focusLost(FocusEvent e) {
+                input.releaseAll();
+            }
         });
-        scene = new TitleScene(this);
-        
+        title = new TitleScene(this);
+
         // makes the game update and repaint every Frame
         timer = new Timer(1000 / FPS, e -> {
-            update(); 
+            update();
             repaint();
         });
     }
@@ -52,11 +56,8 @@ public class GamePanel extends JPanel {
         timer.start();
     }
 
-    public void switchTo(Scene next) {
-        scene = next;
-    }
-
-    // pauses the game and shows another component in this panel's spot in the window
+    // pauses the game and shows another component in this panel's spot in the
+    // window
     public void showOverlay(JComponent component) {
         Container parent = getParent();
         timer.stop();
@@ -81,28 +82,42 @@ public class GamePanel extends JPanel {
     }
 
     private void update() {
-        scene.update(input);
+        if (title != null)
+            title.update(input);
+        else
+            World.update(input);
         input.endFrame();
     }
 
-    @Override 
-    protected void paintComponent(Graphics g0) {
-        super.paintComponent(g0); //    runs parent code as well
+    public void showTitle() {
+        title = new TitleScene(this);
+    }
 
-        Graphics2D g = (Graphics2D) g0.create(); // copy of g0 so scale and rendering hints can be changed without affecting every paint component
+    public void showWorld() {
+        title = null;
+    }
+
+    @Override
+    protected void paintComponent(Graphics g0) {
+        super.paintComponent(g0); // runs parent code as well
+
+        Graphics2D g = (Graphics2D) g0.create(); // copy of g0 so scale and rendering hints can be changed without
+                                                 // affecting every paint component
         try {
             g.scale(SCALE, SCALE);
 
-            //  specific settings for pixel-art
-            //      - interpolation: how to handle pixels when its scaled
-            //      - neighbor: enlarged pixel just copy the neighbor
-            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, 
-                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            // specific settings for pixel-art
+            // - interpolation: how to handle pixels when its scaled
+            // - neighbor: enlarged pixel just copy the neighbor
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 
-            scene.draw(g);
+            if (title != null)
+                title.draw(g);
+            else World.draw(g);
         } finally {
             g.dispose();
         }
-        Toolkit.getDefaultToolkit().sync(); //  forces the painted scene to the screen
+        Toolkit.getDefaultToolkit().sync(); // forces the painted scene to the screen
     }
 }

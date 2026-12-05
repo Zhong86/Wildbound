@@ -2,42 +2,46 @@ package game.battle;
 
 public class ElementSystem {
 
-    public static double getMultiplier(Element attacker, Element target) {
+    public static double getMultiplier(String attacker, String target) {
 
-        if (attacker == Element.FIRE && target == Element.TRASH) {
+        if (attacker.equals("fire") && target.equals("trash")) {
             return 4.0;
         }
 
-        if (attacker == Element.WATER && target == Element.TOXIC) {
+        if (attacker.equals("water") && target.equals("toxic")) {
             return 2.0;
         }
 
-        if (attacker == Element.NATURE && target == Element.SMOG) {
+        if (attacker.equals("nature") && target.equals("smog")) {
             return 2.0;
         }
 
-        if (attacker == Element.TRASH && target == Element.WATER) {
+        if (attacker.equals("trash") && target.equals("water")) {
             return 2.0;
         }
 
-        if (attacker == Element.TOXIC && target == Element.NATURE) {
+        if (attacker.equals("toxic") && target.equals("nature")) {
             return 2.0;
         }
 
-        if (attacker == Element.SMOG && target == Element.FIRE) {
+        if (attacker.equals("smog") && target.equals("fire")) {
             return 2.0;
         }
 
-        if (attacker == Element.FIRE && target == Element.SMOG) {
+        if (attacker.equals("fire") && target.equals("smog")) {
             return 0.5;
         }
 
-        if (attacker == Element.WATER && target == Element.TRASH) {
+        if (attacker.equals("water") && target.equals("trash")) {
             return 0.5;
         }
 
-        if (attacker == Element.NATURE && target == Element.TOXIC) {
+        if (attacker.equals("nature") && target.equals("toxic")) {
             return 0.5;
+        }
+
+        if(attacker.equals("pollution")) {
+            return 1.5;
         }
 
         return 1.0;

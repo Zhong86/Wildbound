@@ -1,4 +1,4 @@
-package game.ui;
+package game;
 
 import java.awt.Color;
 import java.awt.Font;
@@ -90,13 +90,6 @@ public class Dialog {
     public boolean isOpen() {
         return open;
     };
-
-    private int pageLength() {
-        int total = 0;
-        for (String line : pages.get(page))
-            total += line.length();
-        return total;
-    }
 
     private List<List<String>> paginate(String text) {
         List<List<String>> result = new ArrayList<>();

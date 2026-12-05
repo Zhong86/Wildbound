@@ -1,8 +1,8 @@
-package game.v2.overworld;
+package game.overworld;
 
 import java.util.Map;
 
-import game.v2.Pollution;
+import game.Pollution;
 
 public class Quest {
 
