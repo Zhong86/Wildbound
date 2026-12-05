@@ -4,7 +4,7 @@ import java.util.Random;
 
 public class PollutionMonster {
 
-    private final String name; 
+    private final String name;
     private final String element;
     private final int level;
     private int maxHP;
@@ -42,7 +42,7 @@ public class PollutionMonster {
     }
 
     public void takeDamage(int dmg) {
-        currentHP = Math.max(0, currentHP-dmg);
+        currentHP = Math.max(0, currentHP - dmg);
     }
 
     public String getName() {
@@ -75,5 +75,9 @@ public class PollutionMonster {
 
     public int getCurrentHP() {
         return currentHP;
+    }
+
+    public String getSpritePath() {
+        return spritePath;
     }
 }

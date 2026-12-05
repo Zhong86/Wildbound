@@ -5,8 +5,6 @@ import java.util.function.Consumer;
 
 import javax.swing.JButton;
 
-import game.world.World;
-
 public class Battle {
 
     private final BattlePanel ui;

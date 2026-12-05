@@ -15,11 +15,13 @@ import javax.imageio.ImageIO;
 import game.Camera;
 import game.GamePanel;
 import game.Input;
-import game.battle.PollutionMonster;
+import game.battle.Battle;
+import game.battle.Roster;
 import game.ui.Dialog;
 import game.ui.Menu;
 import game.v2.Pollution;
 import game.v2.SaveGame;
+import game.v2.battle.PollutionMonster;
 
 public class World {
 
@@ -110,7 +112,9 @@ public class World {
         
         player.update(input);
         if(player.triggerBattle) {
+            startBattle(Roster.randomEnemy(), null);
             player.triggerBattle = false;
+            return;
         }
 
         for(Enemy e: enemies) e.update(player);
@@ -136,12 +140,13 @@ public class World {
         camera.follow(player.pixelX(), player.pixelY());
     }
 
-    // BLM MULAI
     private static void startBattle(PollutionMonster enemy, Enemy source) {
-        
+        Battle battle = new Battle();
+        game.showOverlay(battle.getPanel());
     }
 
     private static void endBattle(PollutionMonster enemy, Enemy source, boolean win) {
+        game.closeOverlay();
         if(win) {
             Pollution.change(POLLUTION_DECREASE);
 
@@ -150,8 +155,8 @@ public class World {
 
             if(source != null){ 
                 enemies.remove(source);
-                quest.addProgress("defeat_" + enemy. + "_monster", 1);
             }
+            quest.addProgress("defeat_" + monsterKey(enemy) + "_monster", 1);
             quest.addProgress("pollution_level", POLLUTION_DECREASE);
 
             if(quest.isComplete()) {
@@ -177,7 +182,7 @@ public class World {
     }
 
     private static String monsterKey(PollutionMonster enemy) {
-        if (enemy.getElement())
+        if (enemy.getName().equals("boss"))
             return "boss";
         return switch (enemy.getElement()) {
             case TOXIC -> "toxic";
