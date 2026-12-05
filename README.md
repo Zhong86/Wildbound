@@ -1,4 +1,5 @@
 # Steps to run
+Assets: `unzip assets.zip` (creates `assets/`, which is gitignored)  
 Compile: `javac -d out $(find src -name "*.java")`  
 Run: `java -cp out:. game.App`
 
