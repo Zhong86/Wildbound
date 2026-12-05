@@ -43,7 +43,7 @@ public class EndingScene {
 
     public void update(Input in) {
         ticks++;
-        boolean confirm = in.wasPressed(KeyEvent.VK_E) || in.wasPressed(KeyEvent.VK_ENTER) || in.wasPressed(KeyEvent.VK_SPACE);
+        boolean confirm =  in.wasPressed(KeyEvent.VK_ENTER) || in.wasPressed(KeyEvent.VK_SPACE);
         if (confirm && creditsDone()) game.showTitle();
     }
 

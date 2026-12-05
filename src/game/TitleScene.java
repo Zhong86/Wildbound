@@ -41,7 +41,7 @@ public class TitleScene {
 
         boolean up = in.wasPressed(KeyEvent.VK_W) || in.wasPressed(KeyEvent.VK_UP);
         boolean down = in.wasPressed(KeyEvent.VK_S) || in.wasPressed(KeyEvent.VK_DOWN);
-        boolean confirm = in.wasPressed(KeyEvent.VK_E) || in.wasPressed(KeyEvent.VK_ENTER) || in.wasPressed(KeyEvent.VK_SPACE);
+        boolean confirm = in.wasPressed(KeyEvent.VK_ENTER) || in.wasPressed(KeyEvent.VK_SPACE);
 
         if (up) cursor = move(-1);
         if (down) cursor = move(1);
@@ -102,7 +102,7 @@ public class TitleScene {
         }
 
         if (message != null) centered(d, message, MENU_Y + MENU_H + 8, BACKGROUND);
-        else centered(d, "W/S to move, E to choose", MENU_Y + MENU_H + 8, HINT);
+        else centered(d, "W/S to move, ESC to open menu / back, ENTER to select", MENU_Y + MENU_H + 8, HINT);
         d.dispose();
     }
 

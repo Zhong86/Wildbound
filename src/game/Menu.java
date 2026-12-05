@@ -65,7 +65,7 @@ public class Menu {
 
         boolean up = in.wasPressed(KeyEvent.VK_W) || in.wasPressed(KeyEvent.VK_UP);
         boolean down = in.wasPressed(KeyEvent.VK_S) || in.wasPressed(KeyEvent.VK_DOWN);
-        boolean confirm = in.wasPressed(KeyEvent.VK_E) || in.wasPressed(KeyEvent.VK_ENTER) || in.wasPressed(KeyEvent.VK_SPACE);
+        boolean confirm = in.wasPressed(KeyEvent.VK_ENTER) || in.wasPressed(KeyEvent.VK_SPACE);
         boolean back = in.wasPressed(KeyEvent.VK_ESCAPE) || in.wasPressed(KeyEvent.VK_X);
 
         switch (screen) {

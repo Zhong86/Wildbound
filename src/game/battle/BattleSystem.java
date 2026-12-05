@@ -229,13 +229,8 @@ public class BattleSystem {
         enemyTurn = false;
 
         if (win) {
-            changePollution(-25);
-
             panel.startNewAction(
                     enemy.getName() + " was defeated!");
-
-            panel.addMessage(
-                    "Pollution decreased to " + Pollution.get() + "%.");
 
             awardXP();
 

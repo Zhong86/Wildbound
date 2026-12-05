@@ -7,7 +7,7 @@ public class BossMonster extends PollutionMonster {
             "The Abyssal", 
             "pollution", 
             50,
-            1000, 
+            200, 
             12, 
             10, 
             500,

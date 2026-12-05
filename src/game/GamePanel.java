@@ -127,6 +127,8 @@ public class GamePanel extends JPanel {
 
             if (title != null)
                 title.draw(g);
+            else if(ending != null)
+                ending.draw(g);
             else World.draw(g);
         } finally {
             g.dispose();

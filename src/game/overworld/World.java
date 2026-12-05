@@ -16,6 +16,7 @@ import game.Camera;
 import game.GamePanel;
 import game.Input;
 import game.battle.Battle;
+import game.battle.BossMonster;
 import game.battle.Roster;
 import game.Dialog;
 import game.Menu;
@@ -46,9 +47,9 @@ public class World {
     private static final String[] ENEMY_KINDS = {
             "trash", "trash", "trash",
             "toxic", "toxic", "trash",
-            "smog", "smog", "toxic"
+            "smog", "smog", "smog"
     };
-    private static final int POLLUTION_DECREASE = -5;
+    private static final int POLLUTION_DECREASE = -10;
 
     // map
     private static final boolean[] cleaned = new boolean[5];
@@ -128,7 +129,7 @@ public class World {
         for (Enemy e : enemies)
             e.update(player);
 
-        if (!player.isMoving() && input.wasPressed(KeyEvent.VK_E)) {
+        if (!player.isMoving() && input.wasPressed(KeyEvent.VK_ENTER)) {
             Enemy enemy = World.enemyAt(player.facingX(), player.facingY());
             if (enemy != null) {
                 enemy.faceTowards(player);
@@ -169,12 +170,8 @@ public class World {
         SoundManager.playMusic("/assets/audio/overworld.wav");
         game.closeOverlay();
         if (win) {
-            // if(source != null && source.getKind().equals("boss")) {
-            // game.showEnding();
-            // return;
-            // }
-
-            Pollution.change(POLLUTION_DECREASE);
+            if (enemy instanceof BossMonster) Pollution.set(0);
+            else Pollution.change(POLLUTION_DECREASE);
 
             if (source != null)
                 enemies.remove(source);
@@ -183,7 +180,9 @@ public class World {
                 return;
 
             quest.addProgress("defeat_" + monsterKey(enemy) + "_monster", 1);
-            quest.addProgress("pollution_level", POLLUTION_DECREASE);
+            quest.pollutionProgress(Pollution.get());
+
+            dialog.open("You defeated an enemy! You reduced Pollution by " + (-1 * POLLUTION_DECREASE) + " %");
 
             if (quest.isComplete()) {
                 if (currentLevel < 5)
@@ -191,6 +190,7 @@ public class World {
                 dialog.open("Area cleaned! Talk to " + npc.NAME + ".");
             }
         } else {
+            dialog.open("All of your wildings have fainted! You blacked out...");
             return;
         }
     }
@@ -209,7 +209,7 @@ public class World {
     }
 
     private static String monsterKey(PollutionMonster enemy) {
-        if (enemy.getName().equals("boss"))
+        if (enemy instanceof BossMonster)
             return "boss";
         return switch (enemy.getElement()) {
             case "toxic" -> "toxic";
@@ -227,7 +227,7 @@ public class World {
     }
 
     public static boolean canTriggerBattle(int x, int y) {
-        return cleaned[levelAt(x, y)];
+        return !cleaned[levelAt(x, y)];
     }
 
     // ================= NPC based
@@ -249,7 +249,7 @@ public class World {
             if (npc.quest != null && npc.quest.status.equals("done")) {
                 npc.quest.giveReward();
                 isMoveNPC = true;
-                if (currentLevel == 4) {
+                if (npc.quest.reward.startsWith("game_finished")) {
                     game.showEnding();
                 }
             }
@@ -363,8 +363,14 @@ public class World {
         for (int y = firstY; y <= lastY; y++) {
             for (int x = firstX; x <= lastX; x++) {
                 char c = MAP[y][x];
-                int gate = gateAt(x, y) ? c - '0' : 0;
-                int owner = gate != 0 ? gate : LEVELS[y][x];
+                int owner = LEVELS[y][x];
+                if (c >= '1' && c <= '3') {
+                    int gate = c - '0';
+                    if (cleaned[gate])
+                        c = 'P';  
+                    else
+                        owner = gate; 
+                }
                 g.drawImage(cleaned[owner] ? cleanImg[c] : pollutedImg[c], x * TILE, y * TILE, null);
             }
         }

@@ -11,20 +11,20 @@ public class NPC extends Entity {
     protected final String[][] DIALOGS = {
             {}, // kosong krn index 0
             {
-                    "Help me clear the monsters here.",
+                    "Fire can clear Trash Monsters easily! But this also causes the pollution to increase :(",
                     "Don't leave your trash behind, okay?"
             },
             {
                     "I used to fish in this river.",
-                    " your step, that water burns."
+                    "Water can wash away Toxic Monsters really well even if it contaminates them..."
             },
             {
                     "Cough... the air here stings.",
-                    "Hurry! We are nearing the end!"
+                    "Nature can purify Smog Monsters effectively!"
             }, 
             {
-                    "The forest is clean now! Thank you for your help!", 
-                    "It's good to see this place restored as it once was."
+                    "This is it! Once you clear this, the forest will be restored!", 
+                    "Goodluck to you. Don't you dare go hollow..."
             }
     };
 
