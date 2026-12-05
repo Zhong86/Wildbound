@@ -4,6 +4,7 @@ import javax.swing.Timer;
 
 import game.Pollution;
 import game.SoundManager;
+import game.overworld.World;
 
 
 public class BattleSystem {
@@ -18,8 +19,6 @@ public class BattleSystem {
     private boolean over = false;
     private boolean enemyTurn = false;
     private boolean battleStarted = false;
-
-    private boolean isEnd = false;
 
     public BattleSystem(Wildling[] party, PollutionMonster enemy, BattlePanel panel) {
         this.party = party;
@@ -247,7 +246,10 @@ public class BattleSystem {
 
         refresh();
         panel.setBattleButtonsEnabled(false);
-        panel.showContinueAction(() -> { isEnd = true; });
+        panel.showContinueAction(() -> { 
+            panel.stopInput(); 
+            World.endBattle(win);
+        });
     }
 
     private void awardXP() {

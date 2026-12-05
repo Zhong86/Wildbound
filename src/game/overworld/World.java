@@ -70,6 +70,8 @@ public class World {
     // additional
     private static boolean isMoveNPC = false;
     private static int fadeTimer = 0;
+    private static PollutionMonster battleEnemy; 
+    private static Enemy battleSource;
 
     private World() {}
 
@@ -141,22 +143,28 @@ public class World {
         camera.follow(player.pixelX(), player.pixelY());
     }
 
-    private static void startBattle(PollutionMonster enemy, Enemy source) {
+    public static void startBattle(PollutionMonster enemy, Enemy source) {
+        battleEnemy = enemy; 
+        battleSource = source; 
         Battle battle = new Battle(party, enemy);
         game.showOverlay(battle.getPanel());
     }
 
-    private static void endBattle(PollutionMonster enemy, Enemy source, boolean win) {
+    public static void endBattle(boolean win) {
+        PollutionMonster enemy = battleEnemy;
+        Enemy source = battleSource;
+        battleEnemy = null; 
+        battleSource = null;
+
         game.closeOverlay();
         if(win) {
             Pollution.change(POLLUTION_DECREASE);
 
+            if(source != null) enemies.remove(source);
             Quest quest = getActiveQuest();
             if(quest == null) return;
 
-            if(source != null){ 
-                enemies.remove(source);
-            }
+            
             quest.addProgress("defeat_" + monsterKey(enemy) + "_monster", 1);
             quest.addProgress("pollution_level", POLLUTION_DECREASE);
 
