@@ -13,20 +13,22 @@ public class EndingScene {
     private static final String[] CREDITS = {
         "#WILDBOUND",
         "",
+        "#Basic Programming ALP",
+        "",
         "#Overworld",
-        "Billy",
+        "Billy - 1076012610034",
         "",
         "#Battle",
-        "Kenzo",
+        "Kenzo - 1076012610052",
         "",
         "#Made with",
-        "Java Swing",
+        "Java",
     };
 
     private static final Font TITLE_FONT = new Font(Font.MONOSPACED, Font.BOLD, 14);
     private static final Font FONT = new Font(Font.MONOSPACED, Font.BOLD, 8);
     private static final Color BACKGROUND = new Color(248, 248, 240);
-    private static final Color HEADING = new Color(130, 255, 160);
+    private static final Color HEADING = new Color(120, 190, 255);
     private static final Color SHADE = new Color(20, 16, 28, 190);
     private static final Color HINT = new Color(200, 196, 204);
 
@@ -83,7 +85,7 @@ public class EndingScene {
             centered(d, "Thank you for playing!", 70, BACKGROUND);
             d.setFont(FONT);
             centered(d, "The forest is clean again.", 88, HEADING);
-            if ((ticks / 30) % 2 == 0) centered(d, "Press E to return to title", 140, HINT);
+            if ((ticks / 30) % 2 == 0) centered(d, "Press ENTER to return to title", 140, HINT);
         }
         d.dispose();
     }

@@ -52,8 +52,10 @@ public class Inventory {
         StringBuilder sb = new StringBuilder();
         boolean first = true; 
         for (Map.Entry<String, Integer> item : items.entrySet()) {
+            String key = item.getKey();
+            if(key.equals("game_finished")) continue;
             if(!first) sb.append(", ");
-            sb.append(item.getKey() + " " + item.getValue()); 
+            sb.append(key.substring(0,1).toUpperCase() + key.substring(1).toLowerCase() + " " + item.getValue()); 
             first = false;
         }
         return sb.toString();

@@ -76,6 +76,7 @@ public class World {
     private static int fadeTimer = 0;
     private static PollutionMonster battleEnemy;
     private static Enemy battleSource;
+    private static boolean isEnding = false;
 
     private World() {
     }
@@ -84,6 +85,7 @@ public class World {
         // full reset fornew game
         game = panel;
         isMoveNPC = false;
+        isEnding = false;
         fadeTimer = 0;
         camera = new Camera();
         dialog = new Dialog();
@@ -109,6 +111,12 @@ public class World {
     public static void update(Input input) {
         if (dialog.isOpen()) {
             dialog.update(input);
+            return;
+        }
+
+        if(isEnding) {
+            isEnding = false;
+            game.showEnding();
             return;
         }
 
@@ -147,6 +155,7 @@ public class World {
             String text = interact(player);
             if (text != null)
                 dialog.open(text);
+
         }
         if (!player.isMoving() && input.wasPressed(KeyEvent.VK_ESCAPE))
             menu.open();
@@ -248,10 +257,8 @@ public class World {
             String text = npc.talk(currentLevel);
             if (npc.quest != null && npc.quest.status.equals("done")) {
                 npc.quest.giveReward();
-                isMoveNPC = true;
-                if (npc.quest.reward.startsWith("game_finished")) {
-                    game.showEnding();
-                }
+                if (npc.quest.reward.startsWith("game_finished")) isEnding = true; 
+                else isMoveNPC = true;
             }
             return text;
         }
