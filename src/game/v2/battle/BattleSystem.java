@@ -61,7 +61,7 @@ public class BattleSystem {
         return party[activeIndex];
     }
 
-    public void usAbility(int index) {
+    public void useAbility(int index) {
         if (!battleStarted || over || enemyTurn || index < 0 || index >= party[activeIndex].getAbilities().length)
             return;
 

@@ -158,6 +158,13 @@ public class BattlePanel extends JPanel {
         }
     }
 
+    public JButton getAbilityButton(int index) {
+        if (index >= 0 && index < moves.length) {
+            return moves[index];
+        }
+        return null;
+    }
+
     public void showSwitchActions(Wildling[] party, int activeIndex, boolean forced) {
         allowBack = !forced;
         actions.removeAll();
