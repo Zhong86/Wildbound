@@ -5,8 +5,6 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
-
-import game.Input;
 import game.overworld.World;
 
 public class TitleScene {
@@ -110,7 +108,7 @@ public class TitleScene {
 
     private void drawBackdrop(Graphics2D g) {
         int maxX = World.getPixelWidth() - GamePanel.WIDTH;
-        int camX = (int) ((1 - Math.cos(ticks / 900.0)) / 2 * maxX);
+        int camX = Math.min(maxX, (int) ((1 - Math.cos(ticks / 900.0)) / 1 * maxX));
         int camY = World.getPixelHeight() / 3;
 
         Graphics2D worldG = (Graphics2D) g.create();

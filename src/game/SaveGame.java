@@ -147,4 +147,12 @@ public class SaveGame {
     public static boolean exists() {
         return Files.exists(FILE);
     }
+
+    public static void delete() {
+        try {
+            Files.deleteIfExists(FILE);
+        } catch (IOException e) {
+            System.err.println("Couldn't delete save: " + e.getMessage());
+        }
+    }
 }

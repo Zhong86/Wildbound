@@ -22,7 +22,7 @@ public class Player extends Entity {
         if (wasMoving && !moving) {
             int curr = World.tileAt(tileX, tileY);
             if (curr == World.GRASS) {
-                if (Math.random() < 0.2) {
+                if (Math.random() < 0.2 && World.canTriggerBattle(tileX, tileY)) {
                     triggerBattle = true;
                     return;
                 }

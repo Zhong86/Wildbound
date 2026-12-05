@@ -21,37 +21,40 @@ import game.Dialog;
 import game.Menu;
 import game.Pollution;
 import game.SaveGame;
+import game.SoundManager;
 import game.battle.PollutionMonster;
 import game.battle.Wildling;
 
 public class World {
 
-    // assets 
-    public static final int TILE = Entity.TILE; 
+    // assets
+    public static final int TILE = Entity.TILE;
     public static final String NPC_SPRITE = "/assets/sprites/npc.png";
     public static final String CLEAN = "/assets/tiles/clean/";
     public static final String POISONED = "/assets/tiles/poisoned/";
-    public static final int BLOCKED=-1,LAND=0,GRASS=1,GATE=2;
+    public static final int BLOCKED = -1, LAND = 0, GRASS = 1, GATE = 2;
 
     // positions
     public static final int[] START = { 4, 14 };
     public static final int[][] NPC_SPOTS = { null, { 6, 19 }, { 16, 15 }, { 30, 16 }, { 36, 17 } }; // by level
     public static final int[] BOSS = { 38, 16 };
     public static final int[][] ENEMY_SPOTS = {
-        { 10, 19 }, { 11, 28 }, { 17, 32 },             // level 1
-        { 21, 7 }, { 10, 10 }, { 19, 16 },              // level 2
-        { 32, 13 }, { 36, 27 }, { 44, 30 }              // level 3
+            { 10, 19 }, { 11, 28 }, { 17, 32 }, // level 1
+            { 21, 7 }, { 10, 10 }, { 19, 16 }, // level 2
+            { 32, 13 }, { 36, 27 }, { 44, 30 } // level 3
     };
     private static final String[] ENEMY_KINDS = {
-        "toxic", "trash", "smog",
-        "toxic", "toxic", "toxic",
-        "smog", "smog", "toxic"
+            "trash", "trash", "trash",
+            "toxic", "toxic", "trash",
+            "smog", "smog", "toxic"
     };
     private static final int POLLUTION_DECREASE = -5;
 
-    // map 
+    // map
     private static final boolean[] cleaned = new boolean[5];
-    private static final BufferedImage[] cleanImg = new BufferedImage[128], pollutedImg = new BufferedImage[128]; // by tile char
+    private static final BufferedImage[] cleanImg = new BufferedImage[128], pollutedImg = new BufferedImage[128]; // by
+                                                                                                                  // tile
+                                                                                                                  // char
 
     // entities / interactions
     public static NPC npc;
@@ -70,10 +73,11 @@ public class World {
     // additional
     private static boolean isMoveNPC = false;
     private static int fadeTimer = 0;
-    private static PollutionMonster battleEnemy; 
+    private static PollutionMonster battleEnemy;
     private static Enemy battleSource;
 
-    private World() {}
+    private World() {
+    }
 
     public static void reset(GamePanel panel) {
         // full reset fornew game
@@ -94,7 +98,7 @@ public class World {
         for (int i = 0; i < ENEMY_SPOTS.length; i++)
             enemies.add(new Enemy(ENEMY_SPOTS[i][0], ENEMY_SPOTS[i][1], ENEMY_KINDS[i], i));
         enemies.add(new Enemy(BOSS[0], BOSS[1], "boss", 9));
-        
+
         int[] pos = NPC_SPOTS[1];
         npc = new NPC(pos[0], pos[1], NPC_SPRITE, Quest.forLevel(1));
         player = new Player(START[0], START[1]);
@@ -102,50 +106,56 @@ public class World {
     }
 
     public static void update(Input input) {
-        if(dialog.isOpen()) {
+        if (dialog.isOpen()) {
             dialog.update(input);
             return;
         }
 
-        if(fadeTimer > 0) return; 
-        if(menu.isOpen()) {
+        if (fadeTimer > 0)
+            return;
+        if (menu.isOpen()) {
             menu.update(input);
-            return; 
+            return;
         }
-        
+
         player.update(input);
-        if(player.triggerBattle) {
+        if (player.triggerBattle) {
             startBattle(Roster.randomEnemy(), null);
             player.triggerBattle = false;
             return;
         }
 
-        for(Enemy e: enemies) e.update(player);
+        for (Enemy e : enemies)
+            e.update(player);
 
-        if(!player.isMoving() && input.wasPressed(KeyEvent.VK_E)) {
+        if (!player.isMoving() && input.wasPressed(KeyEvent.VK_E)) {
             Enemy enemy = World.enemyAt(player.facingX(), player.facingY());
-            if(enemy != null) {
+            if (enemy != null) {
                 enemy.faceTowards(player);
 
                 Quest quest = World.getActiveQuest();
-                if(enemy.getKind().equals("boss") && (quest == null || !quest.tasks.containsKey("defeat_boss_monster"))) {
-                    dialog.open("A huge pollution monster blocks the den.\nTalk to " + npc.NAME + " before you face it.");
+                if (enemy.getKind().equals("boss")
+                        && (quest == null || !quest.tasks.containsKey("defeat_boss_monster"))) {
+                    dialog.open(
+                            "A huge pollution monster blocks the den.\nTalk to " + npc.NAME + " before you face it.");
                     return;
                 }
                 startBattle(enemy.toMonster(), enemy);
                 return;
             }
             String text = interact(player);
-            if(text != null) dialog.open(text);
+            if (text != null)
+                dialog.open(text);
         }
-        if(!player.isMoving() && input.wasPressed(KeyEvent.VK_ESCAPE)) menu.open();
+        if (!player.isMoving() && input.wasPressed(KeyEvent.VK_ESCAPE))
+            menu.open();
 
         camera.follow(player.pixelX(), player.pixelY());
     }
 
     public static void startBattle(PollutionMonster enemy, Enemy source) {
-        battleEnemy = enemy; 
-        battleSource = source; 
+        battleEnemy = enemy;
+        battleSource = source;
         Battle battle = new Battle(party, enemy);
         game.showOverlay(battle.getPanel());
     }
@@ -153,23 +163,31 @@ public class World {
     public static void endBattle(boolean win) {
         PollutionMonster enemy = battleEnemy;
         Enemy source = battleSource;
-        battleEnemy = null; 
+        battleEnemy = null;
         battleSource = null;
 
+        SoundManager.playMusic("/assets/audio/overworld.wav");
         game.closeOverlay();
-        if(win) {
+        if (win) {
+            // if(source != null && source.getKind().equals("boss")) {
+            // game.showEnding();
+            // return;
+            // }
+
             Pollution.change(POLLUTION_DECREASE);
 
-            if(source != null) enemies.remove(source);
+            if (source != null)
+                enemies.remove(source);
             Quest quest = getActiveQuest();
-            if(quest == null) return;
+            if (quest == null)
+                return;
 
-            
             quest.addProgress("defeat_" + monsterKey(enemy) + "_monster", 1);
             quest.addProgress("pollution_level", POLLUTION_DECREASE);
 
-            if(quest.isComplete()) {
-                if(currentLevel < 5) cleanLevel(currentLevel++);
+            if (quest.isComplete()) {
+                if (currentLevel < 5)
+                    cleanLevel(currentLevel++);
                 dialog.open("Area cleaned! Talk to " + npc.NAME + ".");
             }
         } else {
@@ -202,46 +220,56 @@ public class World {
 
     // ================= world clean
     public static void cleanLevel(int n) {
-        cleaned[n] = true; 
+        cleaned[n] = true;
         enemies.removeIf(enemy -> levelAt(enemy.getTileX(), enemy.getTileY()) == n);
 
         // need the other algorithm too
     }
 
+    public static boolean canTriggerBattle(int x, int y) {
+        return cleaned[levelAt(x, y)];
+    }
+
     // ================= NPC based
     public static void moveNpcToLevel(int level) {
-        if(level >= NPC_SPOTS.length) return; 
-        
+        if (level >= NPC_SPOTS.length)
+            return;
+
         int[] pos = NPC_SPOTS[level];
         npc.moveToNext(pos[0], pos[1], level);
     }
 
     public static String interact(Entity who) {
-        int x = who.facingX(), y=who.facingY();
-        
-        // npc check 
-        if(npc.getTileX() == x && npc.getTileY() == y) {
+        int x = who.facingX(), y = who.facingY();
+
+        // npc check
+        if (npc.getTileX() == x && npc.getTileY() == y) {
             npc.faceTowards(who);
             String text = npc.talk(currentLevel);
-            if(npc.quest != null && npc.quest.status.equals("done")) {
+            if (npc.quest != null && npc.quest.status.equals("done")) {
                 npc.quest.giveReward();
                 isMoveNPC = true;
+                if (currentLevel == 4) {
+                    game.showEnding();
+                }
             }
             return text;
         }
 
         // gate check
-        if(gateAt(x,y)) {
+        if (gateAt(x, y)) {
             return "Help " + npc.NAME + " clean the pollution in the area first!";
         }
         return null;
     }
 
     public static Quest getActiveQuest() {
-        if(npc == null) return null; 
+        if (npc == null)
+            return null;
 
         String status = npc.quest.status;
-        if(status.equals("taken") || status.equals("just-finished")) return npc.quest;
+        if (status.equals("taken") || status.equals("just-finished"))
+            return npc.quest;
         return null;
     }
 
@@ -251,11 +279,15 @@ public class World {
 
     // ==================== CHECKS
     public static int tileAt(int x, int y) {
-        if(npc != null && npc.getTileX() == x && npc.getTileY() == y) return BLOCKED;
-        if(enemyAt(x, y) != null) return BLOCKED;
+        if (npc != null && npc.getTileX() == x && npc.getTileY() == y)
+            return BLOCKED;
+        if (enemyAt(x, y) != null)
+            return BLOCKED;
 
-        if(x < 0 || y < 0 || x >= MAP[0].length || y >= MAP.length) return BLOCKED;
-        if (gateAt(x, y)) return cleaned[currentLevel] ? LAND : GATE;
+        if (x < 0 || y < 0 || x >= MAP[0].length || y >= MAP.length)
+            return BLOCKED;
+        if (gateAt(x, y))
+            return cleaned[currentLevel] ? LAND : GATE;
 
         return switch (MAP[y][x]) {
             case 'T', 'R', 'W' -> BLOCKED;
@@ -265,8 +297,9 @@ public class World {
     }
 
     public static Enemy enemyAt(int x, int y) {
-        for(Enemy e: enemies) {
-            if(e.getTileX() == x && e.getTileY() == y) return e;
+        for (Enemy e : enemies) {
+            if (e.getTileX() == x && e.getTileY() == y)
+                return e;
         }
         return null;
     }
@@ -279,12 +312,22 @@ public class World {
         return (MAP[y][x] >= '1' && MAP[y][x] <= '3') && !cleaned[MAP[y][x] - '0'];
     }
 
-    public static boolean isCleaned(int n) { return cleaned[n]; };
+    public static boolean isCleaned(int n) {
+        return cleaned[n];
+    };
 
     // GETTER-SETTERS
-    public static int getPixelWidth() { return MAP[0].length * TILE; }
-    public static int getPixelHeight() { return MAP.length * TILE; }
-    public static void setLevel(int n) { currentLevel = n;}
+    public static int getPixelWidth() {
+        return MAP[0].length * TILE;
+    }
+
+    public static int getPixelHeight() {
+        return MAP.length * TILE;
+    }
+
+    public static void setLevel(int n) {
+        currentLevel = n;
+    }
 
     private static void fadeAndMoveNpc(Graphics2D g) {
         if (fadeTimer == 0 && !dialog.isOpen() && isMoveNPC) {
@@ -308,20 +351,20 @@ public class World {
     // ========= DRAW
     public static void drawMap(Graphics2D g) {
         Rectangle view = g.getClipBounds();
-        int firstX = 0, firstY=0, lastX=MAP[0].length-1, lastY=MAP.length-1;
+        int firstX = 0, firstY = 0, lastX = MAP[0].length - 1, lastY = MAP.length - 1;
 
-        if(view != null) {
-            firstX = Math.max(0, view.x/TILE);
-            firstY = Math.max(0, view.y/TILE);
-            lastX = Math.min(lastX, (view.x+view.width)/TILE);
-            lastY = Math.min(lastY, (view.y+view.height)/TILE);
+        if (view != null) {
+            firstX = Math.max(0, view.x / TILE);
+            firstY = Math.max(0, view.y / TILE);
+            lastX = Math.min(lastX, (view.x + view.width) / TILE);
+            lastY = Math.min(lastY, (view.y + view.height) / TILE);
         }
 
         for (int y = firstY; y <= lastY; y++) {
             for (int x = firstX; x <= lastX; x++) {
                 char c = MAP[y][x];
                 int gate = gateAt(x, y) ? c - '0' : 0;
-                int owner = gate != 0 ? gate : LEVELS[y][x]; 
+                int owner = gate != 0 ? gate : LEVELS[y][x];
                 g.drawImage(cleaned[owner] ? cleanImg[c] : pollutedImg[c], x * TILE, y * TILE, null);
             }
         }
@@ -349,9 +392,10 @@ public class World {
 
     // awal buat map
     private static void loadImages() {
-        for(char[] row: MAP) {
-            for(char c: row) {
-                if(cleanImg[c] != null) continue; 
+        for (char[] row : MAP) {
+            for (char c : row) {
+                if (cleanImg[c] != null)
+                    continue;
                 cleanImg[c] = readImage(CLEAN + tileName(c, true) + ".png");
                 pollutedImg[c] = readImage(POISONED + tileName(c, false) + ".png");
             }
@@ -375,100 +419,209 @@ public class World {
     }
 
     private static BufferedImage readImage(String path) {
-        try(InputStream in = World.class.getResourceAsStream(path)) {
-            if(in == null) throw new IllegalArgumentException("Tile not found in path: " + path);
+        try (InputStream in = World.class.getResourceAsStream(path)) {
+            if (in == null)
+                throw new IllegalArgumentException("Tile not found in path: " + path);
             return ImageIO.read(in);
         } catch (Exception e) {
             throw new RuntimeException("Could not read: " + path, e);
         }
     }
 
-    // ===================== Map 
+    // ===================== Map
     // . grass
     // , tall grass
-    // f flowers 
+    // f flowers
     // D den ground
     // T tree
     // R rock
     // W water
     // P path
     private static final char[][] MAP = {
-        {'T','T','T','T','T','T','R','T','T','T','T','T','T','T','T','T','R','R','R','R','R','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T'},
-        {'T','T','T','T','T','T','R','T','T','T','T','T','T','T','T','T','R','R','R','R','R','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T'},
-        {'T','T','T','T','T','R','R','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','R','R','T','T','T','T','T'},
-        {'T','T','T','T','R','R','R','T','.','.','.','.','.','.','.','.','f','.','.','T','T','T','W','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','R','R','R','T','T','T','T'},
-        {'T','T','T','T','R','R','R','T','T','T','.','T','T','T','T','.','.','T','T','T','T','T','W','W','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T'},
-        {'T','T','T','T','T','T','T','T','T','T','.','T','T','T','T','T','T','T','T','T','T','T','W','W','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','R','T','R','R','T','T'},
-        {'T','T','T','T','T','T','T','T','.','.','.','.','T','T','T','T','T','T','T','T','T','T','.','W','W','T','T','T','T','T','T','T','T','.','T','T','T','T','T','T','T','T','T','T','R','R','R','T'},
-        {'T','T','T','T','T','T','T','T','T','f','.','.','.','.','.','.','.','.','.','.','T','.','.','W','W','T','T','T','T','T','T','T','T','.','T','T','T','T','T','T','T','T','T','T','T','R','T','T'},
-        {'T','T','T','T','T','T','T','T','T','.','.','.','.','.','.','.','.','.','.','.','.','.','.','W','T','T','T','T','T','T','T','T','.','.','T','T','T','T','T','T','T','T','T','T','T','T','T','T'},
-        {'T','T','T','T','T','T','T','T','T','.','.','.','.','.','f','.','.','.','.','.','.','.','W','W','T','T','T','T','T','T','T','T',',',',','T','T','T','T','T','T','T','T','T','T','T','T','T','T'},
-        {'T','T','T','T','T','T','T','T','T','T','.',',',',',',','.','.','.','.','.','.','.','W','W','T','T','T','T','T','T','T','T','T',',','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T'},
-        {'T','T','T','T','T','T','T','T','T','T',',',',',',',',',',','.','.','.','.','.','.','W','W','T','T','T','T','T','T','T','T','T',',',',','T','T','T','T','T','T','T','T','T','T','T','T','R','R'},
-        {'T','T','T','T','T','T','T','T','T','T','T','T','T','T','P',',','.','f','.','.','.','.','W','T','T','T','T','T','T','T','T','T',',',',','T','T','T','T','T','T','T','T','T','T','T','T','R','R'},
-        {'T','T','T','T',',','T','T','T','T','T','T','T','T','T','P','P','.','.','.','.','.','W','W','T','T','T','T','T','T','T','T',',','.','T','T','T','T','D','D','D','T','R','R','T','T','T','R','R'},
-        {'T','T','T','T','.','T','T','T','T','T','T','T','T','T','P','P','P','P','P','P','P','P','P','P','P','P','P','2','P','P','P','P',',','T','T','D','D','D','D','D','D','R','R','T','T','T','T','R'},
-        {'T','T','R','R','P',',','T','T','T','T','T','T','T','T','P','P','.','.','.','.','.','P','P','P','P','P','P','2','P','P','P','P',',','T','R','D','D','D','D','D','D','R','R','R','T','T','T','T'},
-        {'T','R','R','T','P',',',',',',','T','T','T','T','T','T','P','P','T','T',',','.',',','W','W','T','T','T','T','T','T','T','.','P',',','T','R','D','D','D','D','D','D','D','R','R','T','T','T','T'},
-        {'R','R','R','T','P','P',',',',',',',',','T','T','T','T','1','1','T','T','R','R','W','W','T','T','T','T','T','T','T','T','.','P',',','T','R','D','D','D','D','D','D','D','R','R','T','T','T','T'},
-        {'R','R','T','T','T','P',',',',',',',',',',',',','T','T','P','P','T','T','T','T','R','R','W','T','T','T','T','T','T','T','.','P','.','T','R','D','D','D','D','D','D','R','R','R','T','T','T','T'},
-        {'R','R','T','T','T','P','.',',',',',',','.',',',',',',','P','P','T','T','T','T','T','T','W','W','T','T','T','T','T','T','.','P','.','R','R','R','D','D','D','D','R','R','R',',','T','T','T','T'},
-        {'R','R','R','T',',','P','.','.','.',',',',',',',',',',','P','P','T','T','T','T','T','T','T','T','T','T','T','T','T','T','.','P','T',',','R','R','R','R','3','3','R','R',',',',','T','T','T','T'},
-        {'R','R','R','T','.','P','P','P','P','P','P','P','P','P','P','.','T','T','T','T','T','T','T','W','T','T','T','T','T','T','f','P','.',',','.','R','R','R','P','P','R',',',',','.','T','T','T','T'},
-        {'R','R','T','T','.','.','.','.','.','.','.',',',',',',','.','.','T','T','T','T','T','T','W','W','T','T','T','T','T','T','.','P','P','P','P','P','P','P','P','.','.','.','.','.','T','T','T','T'},
-        {'R','R','T','T','.','.','.','.','.','f','R',',',',',',','.','.','T','T','T','T','T','T','T','W','T','T','T','T','T','T','T','.','f','.','.','.','.','.','.','.','.','.','.','T','T','T','T','T'},
-        {'T','T','T','.','.','.','.','.','.','.','f',',',',',',','.','.','T','T','T','T','T','T','W','W','T','T','T','T','T','R','R','R','.','.','f','.','.','.','.','.','.','.','.','T','T','T','T','R'},
-        {'T','T','T','.','.','.','.','.','.','.','.','.',',',',','.','.','T','T','T','T','T','T','W','W','T','T','T','T','T','T','T','.','.','f','f','.','.','.','.','.','T','T','.','.','.','T','T','R'},
-        {'T','T','T','.','.','.','.','.','.','.','.','.','.','.','.','.','T','T','T','T','T','T','W','T','T','T','T','T','T','T','T','T','.','.','.','.','.','.','.','.','T','.','.','.','.','T','T','T'},
-        {'T','T','T','T','.','.','.','.','.','.','.','.','.','.','.','.','.','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','f','.','.','.','.','.','T','T','T','T','.','.','T','T','T'},
-        {'T','T','T','T',',',',','.','.','.','.','.','.',',',',',',','.','.','.','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','.','.','.','.','.','T','T','T','T',',','.','T','T','T'},
-        {'T','T','T','T',',',',',',',',',',',',',',',',',',',',','T','T','T','.','.','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','.','.','f','T','T','T','T',',',',','.','T','T','T'},
-        {'T','T','T','T',',',',',',',',',',',',',',',',',',','T','T','T','T','.','f','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','.','.','.','T','T','T','T',',',',','.','T','T','T'},
-        {'T','T','T','T',',',',',',',',',',',',',',',',',',','T','T','T','T','.','.','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','.','.','.','T','T','T',',',',',',','.','T','T','T'},
-        {'T','T','T','T','T','T',',',',',',',',',',','T','T','T',',',',','.','.','.','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','.','.','.','T','T','T','T',',',',','.','.','T','T'},
-        {'T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','R','R','T','.','T','T'},
-        {'T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','R','R','R','T','T','T','T'},
-        {'T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','T','R','R','R','R','R','R','R','R','T','T','T'}
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'R', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'R', 'R', 'R', 'R', 'R',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'R', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'R', 'R', 'R', 'R', 'R',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'R', 'R', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'R', 'R', 'T', 'T', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'R', 'R', 'R', 'T', '.', '.', '.', '.', '.', '.', '.', '.', 'f', '.', '.', 'T', 'T',
+                    'T', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'R', 'R', 'R', 'T', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'R', 'R', 'R', 'T', 'T', 'T', '.', 'T', 'T', 'T', 'T', '.', '.', 'T', 'T', 'T', 'T',
+                    'T', 'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'R', 'T', 'R', 'R', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', '.', '.', '.', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', '.', 'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'R', 'R', 'R', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'f', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', 'T',
+                    '.', '.', 'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'R', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.',
+                    '.', '.', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', '.', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', '.', '.', '.', '.', 'f', '.', '.', '.', '.', '.', '.',
+                    '.', 'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', ',', ',', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', ',', ',', ',', '.', '.', '.', '.', '.', '.', '.',
+                    'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', ',', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', ',', ',', ',', ',', ',', '.', '.', '.', '.', '.', '.',
+                    'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', ',', ',', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'R', 'R' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'P', ',', '.', 'f', '.', '.', '.',
+                    '.', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', ',', ',', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'R', 'R' },
+            { 'T', 'T', 'T', 'T', ',', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'P', 'P', '.', '.', '.', '.', '.',
+                    'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', ',', '.', 'T', 'T', 'T', 'T', 'D', 'D', 'D', 'T',
+                    'R', 'R', 'T', 'T', 'T', 'R', 'R' },
+            { 'T', 'T', 'T', 'T', '.', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'P', 'P', 'P', 'P', 'P', 'P', 'P',
+                    'P', 'P', 'P', 'P', 'P', 'P', '2', 'P', 'P', 'P', 'P', ',', 'T', 'T', 'D', 'D', 'D', 'D', 'D', 'D',
+                    'R', 'R', 'T', 'T', 'T', 'T', 'R' },
+            { 'T', 'T', 'R', 'R', 'P', ',', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'P', 'P', '.', '.', '.', '.', '.',
+                    'P', 'P', 'P', 'P', 'P', 'P', '2', 'P', 'P', 'P', 'P', ',', 'T', 'R', 'D', 'D', 'D', 'D', 'D', 'D',
+                    'R', 'R', 'R', 'T', 'T', 'T', 'T' },
+            { 'T', 'R', 'R', 'T', 'P', ',', ',', ',', 'T', 'T', 'T', 'T', 'T', 'T', 'P', 'P', 'T', 'T', ',', '.', ',',
+                    'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', 'P', ',', 'T', 'R', 'D', 'D', 'D', 'D', 'D', 'D',
+                    'D', 'R', 'R', 'T', 'T', 'T', 'T' },
+            { 'R', 'R', 'R', 'T', 'P', 'P', ',', ',', ',', ',', 'T', 'T', 'T', 'T', '1', '1', 'T', 'T', 'R', 'R', 'W',
+                    'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', 'P', ',', 'T', 'R', 'D', 'D', 'D', 'D', 'D', 'D',
+                    'D', 'R', 'R', 'T', 'T', 'T', 'T' },
+            { 'R', 'R', 'T', 'T', 'T', 'P', ',', ',', ',', ',', ',', ',', 'T', 'T', 'P', 'P', 'T', 'T', 'T', 'T', 'R',
+                    'R', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', 'P', '.', 'T', 'R', 'D', 'D', 'D', 'D', 'D', 'D',
+                    'R', 'R', 'R', 'T', 'T', 'T', 'T' },
+            { 'R', 'R', 'T', 'T', 'T', 'P', '.', ',', ',', ',', '.', ',', ',', ',', 'P', 'P', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', '.', 'P', '.', 'R', 'R', 'R', 'D', 'D', 'D', 'D', 'R',
+                    'R', 'R', ',', 'T', 'T', 'T', 'T' },
+            { 'R', 'R', 'R', 'T', ',', 'P', '.', '.', '.', ',', ',', ',', ',', ',', 'P', 'P', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', 'P', 'T', ',', 'R', 'R', 'R', 'R', '3', '3', 'R',
+                    'R', ',', ',', 'T', 'T', 'T', 'T' },
+            { 'R', 'R', 'R', 'T', '.', 'P', 'P', 'P', 'P', 'P', 'P', 'P', 'P', 'P', 'P', '.', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'f', 'P', '.', ',', '.', 'R', 'R', 'R', 'P', 'P', 'R',
+                    ',', ',', '.', 'T', 'T', 'T', 'T' },
+            { 'R', 'R', 'T', 'T', '.', '.', '.', '.', '.', '.', '.', ',', ',', ',', '.', '.', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', '.', 'P', 'P', 'P', 'P', 'P', 'P', 'P', 'P', '.', '.',
+                    '.', '.', '.', 'T', 'T', 'T', 'T' },
+            { 'R', 'R', 'T', 'T', '.', '.', '.', '.', '.', 'f', 'R', ',', ',', ',', '.', '.', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', 'f', '.', '.', '.', '.', '.', '.', '.', '.',
+                    '.', '.', 'T', 'T', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', '.', '.', '.', '.', '.', '.', '.', 'f', ',', ',', ',', '.', '.', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'W', 'W', 'T', 'T', 'T', 'T', 'T', 'R', 'R', 'R', '.', '.', 'f', '.', '.', '.', '.', '.', '.',
+                    '.', '.', 'T', 'T', 'T', 'T', 'R' },
+            { 'T', 'T', 'T', '.', '.', '.', '.', '.', '.', '.', '.', '.', ',', ',', '.', '.', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'W', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', '.', 'f', 'f', '.', '.', '.', '.', '.', 'T',
+                    'T', '.', '.', '.', 'T', 'T', 'R' },
+            { 'T', 'T', 'T', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'W', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', '.', '.', '.', '.', '.', '.', '.', 'T',
+                    '.', '.', '.', '.', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', '.', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'f', '.', '.', '.', '.', '.', 'T', 'T',
+                    'T', 'T', '.', '.', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', ',', ',', '.', '.', '.', '.', '.', '.', ',', ',', ',', '.', '.', '.', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', '.', '.', '.', '.', 'T', 'T',
+                    'T', 'T', ',', '.', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', ',', ',', ',', ',', ',', ',', ',', ',', ',', ',', 'T', 'T', 'T', '.', '.', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', '.', 'f', 'T', 'T', 'T',
+                    'T', ',', ',', '.', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', ',', ',', ',', ',', ',', ',', ',', ',', ',', 'T', 'T', 'T', 'T', '.', 'f', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', '.', '.', 'T', 'T', 'T',
+                    'T', ',', ',', '.', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', ',', ',', ',', ',', ',', ',', ',', ',', ',', 'T', 'T', 'T', 'T', '.', '.', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', '.', '.', 'T', 'T', 'T',
+                    ',', ',', ',', '.', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', ',', ',', ',', ',', ',', 'T', 'T', 'T', ',', ',', '.', '.', '.', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', '.', '.', '.', 'T', 'T', 'T',
+                    'T', ',', ',', '.', '.', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'R', 'R', 'T', '.', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'R', 'R', 'R', 'T', 'T', 'T', 'T' },
+            { 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T',
+                    'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'R', 'R', 'R', 'R',
+                    'R', 'R', 'R', 'R', 'T', 'T', 'T' }
     };
 
     // which level (area) each tile belongs to
     private static final int[][] LEVELS = {
-        {2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3},
-        {2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,4,4,4,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,4,4,4,4,4,4,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,4,4,4,4,4,4,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,4,4,4,4,4,4,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,4,4,4,4,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3},
-        {1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3}
+            { 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+                    2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3,
+                    3, 3, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3,
+                    4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+                    4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+                    4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+                    4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+                    4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+                    3, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3,
+                    3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3 }
     };
 
     static {

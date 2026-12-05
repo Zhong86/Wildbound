@@ -47,6 +47,7 @@ public class Quest {
 
     public void giveReward() {
         String[] parts = reward.split(":");
+        if(parts[0].equals("game_finished")) return;
         Inventory.add(parts[0], Integer.parseInt(parts[1]));
     }
 
@@ -75,24 +76,24 @@ public class Quest {
                     "Clear the Meadow",
                     Map.of(
                             // "defeat_smog_monster", new int[] {},
-                            "defeat_toxic_monster", new int[] { 1, 0 },
-                            // "defeat_trash_monster", new int[] {1,0},
+                            //"defeat_toxic_monster", new int[] { 1, 0 },
+                            "defeat_trash_monster", new int[] {3,0},
                             "pollution_level", new int[] { 50, Pollution.get() }),
                     "not-taken",
                     "potion:5",
-                    "Pollution monsters have taken over the meadow.\nCan you drive out three of them?",
-                    "Thank you, here's 5 potions for your trouble.");
+                    "Our forest is in seriour trouble! Pollution Monsters have been appearing everywhere. They destroy plants, contaminate our waters and even intoxicate our fresh air! Please help restore our forest! Please defeat 3 Trash Monsters near here. We need to stop trash spreading deep in our forests!",
+                    "Thank you for cleaning the Trash Monsters. Here are 5 potions to heal your Wildlings. We need to head deeper and handle the other monsters!");
             case 2 -> new Quest(
                     "Save the River",
                     Map.of(
-                            "defeat_toxic_monster", new int[] { 1, 0 },
+                            "defeat_toxic_monster", new int[] { 3, 0 },
                             // "defeat_smog_monster", new int[] {1,0},
-                            // "defeat_trash_monster", new int[] {1,0},
+                             "defeat_trash_monster", new int[] {2,0},
                             "pollution_level", new int[] { 30, Pollution.get() }),
                     "not-taken",
                     "antidote:2",
-                    "Something is leaking into the river.\nThe fish are gone and the water glows green.\nPlease stop the toxic monsters!",
-                    "The water is clearing up already. Take these, you'll need them.");
+                    "We have to deal with these Toxic Monsters near the river to prevent them from contaminating our waters! Could you defeat 3 of these Toxic Monsters and 2 of the Trash Monsters?",
+                    "You prevented them from spreading to our waters! Here are 2 antidotes to restore your fainted Wildlings! We are close to encountering the deepest part of the forest!");
             case 3 -> new Quest(
                     "Lift the Smog",
                     Map.of(
@@ -101,9 +102,9 @@ public class Quest {
                             "defeat_trash_monster", new int[] { 1, 0 },
                             "pollution_level", new int[] { 10, Pollution.get() }),
                     "not-taken",
-                    "potion:3",
-                    "Someone keeps burning trash out here.\nThe smog is so thick the trees can't breathe.\nCan you chase the smog monsters away?",
-                    "I can see the sky again! The way to the heart of the forest is open.");
+                    "potion:5",
+                    "The air here makes it so hard to breathe! I bet that if you defeat 5 Smog Monsters it'll be a lot better!",
+                    "Ah, fresh air... Okay, we only have to beat the final Monster in the center of the forest!");
             case 4 -> new Quest(
                     "Restore Nature",
                     Map.of(
@@ -111,8 +112,8 @@ public class Quest {
                             "pollution_level", new int[] { 0, Pollution.get() }),
                     "not-taken",
                     "game_finished:1",
-                    "You have to beat the boss",
-                    "You beat the game");
+                    "Here it is! It's the Pollution Monster that ruined our forest! Please defeat it and restore the forest!",
+                    "Thank you for restoring our forest! I hope you can continue to keep our environment healthy!");
             default -> null;
         };
     }

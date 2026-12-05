@@ -7,17 +7,19 @@ import java.net.URL;
 public class SoundManager {
 
     private static Clip musicClip;
-    private static float musicVolume = 0.3f;
-    private static float sfxVolume = 0.5f;
+    private static float musicVolume = 0.5f;
+    private static float sfxVolume = 0.1f;
+
+    private static String musicPath;
 
     // BACKGROUND MUSIC
     public static void playMusic(String path) {
-
+        if(path.equals(musicPath) && musicClip != null) return;
         stopMusic();
 
         try {
             musicClip = openClip(path);
-
+            musicPath = path;
             setVolume(musicClip, musicVolume);
 
             musicClip.loop(Clip.LOOP_CONTINUOUSLY);
@@ -33,6 +35,7 @@ public class SoundManager {
             musicClip.stop();
             musicClip.close();
             musicClip = null;
+            musicPath = null;
         }
     }
 

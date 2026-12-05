@@ -14,7 +14,6 @@ import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.Timer;
 
-import game.Input;
 import game.overworld.World;
 
 public class GamePanel extends JPanel {
@@ -27,6 +26,7 @@ public class GamePanel extends JPanel {
     private final Timer timer;
 
     private TitleScene title;
+    private EndingScene ending;
     private JComponent overlay; // a Swing screen (e.g. battle) shown in place of the game
 
     public GamePanel() {
@@ -43,7 +43,7 @@ public class GamePanel extends JPanel {
                 input.releaseAll();
             }
         });
-        title = new TitleScene(this);
+        showTitle();
 
         // makes the game update and repaint every Frame
         timer = new Timer(1000 / FPS, e -> {
@@ -84,17 +84,30 @@ public class GamePanel extends JPanel {
     private void update() {
         if (title != null)
             title.update(input);
+        else if(ending != null)
+            ending.update(input);
         else
             World.update(input);
         input.endFrame();
     }
 
     public void showTitle() {
+        SoundManager.playMusic("/assets/audio/overworld.wav");
         title = new TitleScene(this);
+        ending = null; 
     }
 
     public void showWorld() {
+        SoundManager.playMusic("/assets/audio/overworld.wav");
         title = null;
+        ending = null; 
+    }
+    
+    public void showEnding() {
+        SaveGame.delete();
+        SoundManager.playMusic("/assets/audio/overworld.wav");
+        title = null; 
+        ending = new EndingScene(this);
     }
 
     @Override

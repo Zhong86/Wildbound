@@ -11,16 +11,16 @@ public class NPC extends Entity {
     protected final String[][] DIALOGS = {
             {}, // kosong krn index 0
             {
-                    "People used to have picnics here.",
+                    "Help me clear the monsters here.",
                     "Don't leave your trash behind, okay?"
             },
             {
                     "I used to fish in this river.",
-                    "Watch your step, that water burns."
+                    " your step, that water burns."
             },
             {
                     "Cough... the air here stings.",
-                    "The heart of the forest is just past the smog."
+                    "Hurry! We are nearing the end!"
             }, 
             {
                     "The forest is clean now! Thank you for your help!", 
