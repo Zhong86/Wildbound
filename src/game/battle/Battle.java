@@ -19,7 +19,7 @@ public class Battle {
         panel.getSwitchButton().addActionListener(e -> battle.showSwitchMenu());
         panel.setSystem(battle);
 
-        if(enemy.getName().equals("boss")) SoundManager.playMusic("/assets/audio/boss.wav");
+        if(enemy instanceof BossMonster) SoundManager.playMusic("/assets/audio/boss.wav");
         else SoundManager.playMusic("/assets/audio/battle.wav");
     }
 
