@@ -80,4 +80,8 @@ public class PollutionMonster {
     public String getSpritePath() {
         return spritePath;
     }
+
+    public int getExperienceReward() {
+        return expReward;
+    }
 }
