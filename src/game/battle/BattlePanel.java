@@ -114,10 +114,11 @@ public class BattlePanel extends JPanel {
         allowBack = false;
         actions.removeAll();
         actions.setLayout(new GridLayout(1, 2, 8, 8));
-        actions.add(fight);
-        actions.add(change);
+        JButton[] btns = { fight, change };
+        actions.add(btns[0]);
+        actions.add(btns[1]);
 
-        enableKeyboardNavigation(new JButton[] { fight, change }, 0);
+        enableKeyboardNavigation(btns, 0);
         actions.revalidate();
         actions.repaint();
         requestKeyboardFocus();
@@ -287,7 +288,7 @@ public class BattlePanel extends JPanel {
         addMessage(message);
     }
     public void addMessage(String message) {
-         dialogue.append(message + "\n");
+        dialogue.append(message + "\n");
         dialogue.setCaretPosition(dialogue.getDocument().getLength());
     }
 

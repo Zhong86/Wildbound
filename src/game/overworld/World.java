@@ -73,10 +73,13 @@ public class World {
 
     // additional
     private static boolean isMoveNPC = false;
+    private static boolean isBlackOut = false;
     private static int fadeTimer = 0;
+    private static int quitFadeTimer = 0;
     private static PollutionMonster battleEnemy;
     private static Enemy battleSource;
     private static boolean isEnding = false;
+    public static boolean isStart = false;
 
     private World() {
     }
@@ -86,6 +89,7 @@ public class World {
         game = panel;
         isMoveNPC = false;
         isEnding = false;
+        isStart = false;
         fadeTimer = 0;
         camera = new Camera();
         dialog = new Dialog();
@@ -114,7 +118,7 @@ public class World {
             return;
         }
 
-        if(isEnding) {
+        if (isEnding) {
             isEnding = false;
             game.showEnding();
             return;
@@ -161,6 +165,12 @@ public class World {
             menu.open();
 
         camera.follow(player.pixelX(), player.pixelY());
+
+        if (isStart) {
+            isStart = false;
+            dialog.open("Welcome to WILDBOUND! Start the game by talking to BOB! Make sure you avoid the grass!");
+            return;
+        }
     }
 
     public static void startBattle(PollutionMonster enemy, Enemy source) {
@@ -179,8 +189,10 @@ public class World {
         SoundManager.playMusic("/assets/audio/overworld.wav");
         game.closeOverlay();
         if (win) {
-            if (enemy instanceof BossMonster) Pollution.set(0);
-            else Pollution.change(POLLUTION_DECREASE);
+            if (enemy instanceof BossMonster)
+                Pollution.set(0);
+            else
+                Pollution.change(POLLUTION_DECREASE);
 
             if (source != null)
                 enemies.remove(source);
@@ -200,6 +212,7 @@ public class World {
             }
         } else {
             dialog.open("All of your wildings have fainted! You blacked out...");
+            isBlackOut = true;
             return;
         }
     }
@@ -257,8 +270,10 @@ public class World {
             String text = npc.talk(currentLevel);
             if (npc.quest != null && npc.quest.status.equals("done")) {
                 npc.quest.giveReward();
-                if (npc.quest.reward.startsWith("game_finished")) isEnding = true; 
-                else isMoveNPC = true;
+                if (npc.quest.reward.startsWith("game_finished"))
+                    isEnding = true;
+                else
+                    isMoveNPC = true;
             }
             return text;
         }
@@ -307,6 +322,12 @@ public class World {
         for (Enemy e : enemies) {
             if (e.getTileX() == x && e.getTileY() == y)
                 return e;
+            else if (e.getKind().equals("boss")) {
+                boolean insideX = x >= e.getTileX() -2 && x < e.getTileX() + 3;
+                boolean insideY = y >= e.getTileY() -5 && y < e.getTileY() + 1;
+                if (insideX && insideY)
+                    return e;
+            }
         }
         return null;
     }
@@ -346,11 +367,28 @@ public class World {
 
         fadeTimer--;
         if (fadeTimer == 20) {
-            // increases the level
             moveNpcToLevel(currentLevel);
         }
 
         int alpha = 255 * (20 - Math.abs(fadeTimer - 20)) / 20;
+        g.setColor(new Color(0, 0, 0, alpha));
+        g.fillRect(0, 0, GamePanel.WIDTH, GamePanel.HEIGHT);
+    }
+
+    private static void fadeAndGoToTitleScreen(Graphics2D g) {
+        if (quitFadeTimer == 0 && !dialog.isOpen() && isBlackOut) {
+            isBlackOut = false;
+            quitFadeTimer = 40;
+        }
+        if (quitFadeTimer == 0)
+            return;
+
+        quitFadeTimer--;
+        if (quitFadeTimer == 20) {
+            quitToTitle();
+        }
+
+        int alpha = 255 * (20 - Math.abs(quitFadeTimer - 20)) / 20;
         g.setColor(new Color(0, 0, 0, alpha));
         g.fillRect(0, 0, GamePanel.WIDTH, GamePanel.HEIGHT);
     }
@@ -374,9 +412,9 @@ public class World {
                 if (c >= '1' && c <= '3') {
                     int gate = c - '0';
                     if (cleaned[gate])
-                        c = 'P';  
+                        c = 'P';
                     else
-                        owner = gate; 
+                        owner = gate;
                 }
                 g.drawImage(cleaned[owner] ? cleanImg[c] : pollutedImg[c], x * TILE, y * TILE, null);
             }
@@ -401,6 +439,7 @@ public class World {
         menu.draw(g);
         dialog.draw(g);
         fadeAndMoveNpc(g);
+        fadeAndGoToTitleScreen(g);
     }
 
     // awal buat map

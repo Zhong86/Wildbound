@@ -229,14 +229,11 @@ public class BattleSystem {
         enemyTurn = false;
 
         if (win) {
-            panel.startNewAction(
-                    enemy.getName() + " was defeated!");
-
+            panel.addMessage(enemy.getName() + " was defeated!");
             awardXP();
 
         } else {
-            panel.startNewAction(
-                    "All your Wildlings have fainted!");
+            panel.addMessage("All your Wildlings have fainted!");
         }
 
         refresh();

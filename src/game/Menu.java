@@ -190,7 +190,7 @@ public class Menu {
 
         switch (screen) {
             case PARTY -> {
-                text(d, "E: choose a Wildling", SUB_X + PADDING, y, FADED);
+                text(d, "ENTER: choose a Wildling", SUB_X + PADDING, y, FADED);
                 return;
             }
             case PARTY_ACTION -> {

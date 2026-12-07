@@ -2,8 +2,6 @@ package game.battle;
 
 import java.util.Random;
 
-import game.overworld.World;
-
 public class Roster {
     private static final Random RANDOM = new Random();
 

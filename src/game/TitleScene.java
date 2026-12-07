@@ -53,7 +53,8 @@ public class TitleScene {
                 else message = "Couldn't read the save file.";
             }
             case NEW_GAME ->  {
-                World.reset(game); 
+                World.reset(game);
+                World.isStart = true;
                 game.showWorld();
             }
             default -> System.exit(0);
